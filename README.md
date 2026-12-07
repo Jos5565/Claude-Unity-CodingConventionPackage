@@ -21,7 +21,7 @@ Unity 프로젝트에서 **Manager / UI / Data / Service** 구조로 화면 코�
 파일을 직접 내려받을 필요는 없습니다. Unity Package Manager가 아래 git 주소로 GitHub에서 패키지를 받아 옵니다.
 
 ```
-https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.9.0
+https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.10.0
 ```
 
 ### 준비
@@ -42,7 +42,7 @@ https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityC
 ```json
 {
   "dependencies": {
-    "com.jos.unityconv": "https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.9.0",
+    "com.jos.unityconv": "https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.10.0",
     ...
   }
 }
@@ -99,18 +99,18 @@ v2에서 패키지 이름이 `com.jos.code-conv`에서 `com.jos.unityconv`로 �
 
 ## 업데이트
 
-주소 끝의 `#v2.9.0`은 버전 태그입니다. 태그로 고정해야 팀원 모두가 같은 버전을 받습니다.
+주소 끝의 `#v2.10.0`은 버전 태그입니다. 태그로 고정해야 팀원 모두가 같은 버전을 받습니다.
 
 Package Manager의 **Update** 버튼은 git 패키지에서 같은 태그를 다시 받기만 해서 새 버전으로 올라가지 않습니다. 대신 패키지의 업데이트 메뉴를 씁니다 (v2.3.0부터).
 
 1. **Tools > UnityConv > Check for Updates**를 누릅니다. Unity를 열 때도 하루에 한 번 자동으로 확인합니다.
-2. 새 버전이 있으면 `v2.9.0 → v2.10.0` 대화상자가 나옵니다. **업데이트**를 누르면 그 태그로 다시 설치하고, `manifest.json`도 Unity가 바꿉니다.
+2. 새 버전이 있으면 `v2.10.0 → v2.11.0` 대화상자가 나옵니다. **업데이트**를 누르면 그 태그로 다시 설치하고, `manifest.json`도 Unity가 바꿉니다.
    - **이 버전 건너뛰기**를 고르면 그 버전은 자동 확인에서 다시 묻지 않습니다. 메뉴로는 언제든 확인할 수 있습니다.
 3. 스킬도 새 버전으로 다시 설치됩니다.
 
 새 버전은 저장소의 `vX.Y.Z` 태그를 `git ls-remote`로 읽어서 찾습니다. 패키지를 받을 때와 같은 git 로그인 정보를 쓰므로 Private 저장소에서도 동작합니다.
 
-v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2.9.0`으로 한 번 직접 바꿉니다. [Tags](https://github.com/Jos5565/Claude-Unity-CodingConventionPackage/tags)에서 버전 목록을 볼 수 있습니다.
+v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2.10.0`으로 한 번 직접 바꿉니다. [Tags](https://github.com/Jos5565/Claude-Unity-CodingConventionPackage/tags)에서 버전 목록을 볼 수 있습니다.
 
 > 태그 없이 `#main`을 쓰면 받을 때마다 최신 코드가 들어옵니다. 팀원마다 버전이 달라질 수 있어 권장하지 않습니다.
 
@@ -226,6 +226,8 @@ public class RobotManager : ManagerBase
 ```
 
 - `SceneInstaller`는 다른 스크립트의 Awake보다 먼저 실행돼, **Awake에서부터** 주입된 값을 쓸 수 있습니다. 비활성 오브젝트와 부모 클래스의 private 필드도 채웁니다.
+- **씬을 넘어 유지되는 Service**(로그인 사용자, 현재 라인 등)는 `Assets/Resources/ProjectBinder.asset`(Scene Binder 에셋, 이름 고정)에 등록합니다. `ProjectInstaller`가 첫 씬 로드 전에 읽어 앱 전체 컨테이너를 만들고, 각 씬의 SceneInstaller는 자기 씬에 없는 타입을 여기서 찾습니다. 씬 오브젝트나 DontDestroyOnLoad는 필요 없습니다.
+  - 주입은 SceneInstaller가 하므로, 프로젝트 Service만 쓰는 씬에도 SceneInstaller를 둡니다.
 - 컨테이너는 그 씬에서만 씁니다. 씬이 내려가면 같이 정리되고(바인더가 만든 인스턴스는 `IDisposable`이면 Dispose), `DontDestroyOnLoad` 하지 않습니다. Additive 씬도 각자의 SceneInstaller를 씁니다.
 - 실행 중에 만드는 프리팹은 `SceneInstaller.InstantiateAndInject(prefab, parent)`로 만들면 Awake 전에 주입됩니다. 이미 만든 오브젝트는 `SceneInstaller.Inject(gameObject)`.
 - **UI(`UIBase`)에는 `[Inject]`를 쓰지 않습니다.** 쓰면 주입하지 않고 에러 로그를 남깁니다. UI에 필요한 값은 Manager가 받아 `Initialize`로 넘깁니다.

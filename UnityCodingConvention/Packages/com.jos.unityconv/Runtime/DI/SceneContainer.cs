@@ -6,7 +6,8 @@ using UnityEngine;
 namespace UnityConv.DI
 {
     /// <summary>
-    /// 씬 하나의 인스턴스를 타입, 인터페이스별로 보관하고 [Inject] 필드에 넣음
+    /// 씬 하나(또는 프로젝트 전체)의 인스턴스를 타입, 인터페이스별로 보관하고 [Inject] 필드에 넣음
+    /// 자기에게 없는 타입은 부모(프로젝트 컨테이너)에서 찾음
     /// </summary>
     public class SceneContainer : IDisposable
     {
@@ -17,6 +18,12 @@ namespace UnityConv.DI
 
         private readonly Dictionary<Type, object> _instances = new Dictionary<Type, object>();
         private readonly List<IDisposable> _owned = new List<IDisposable>();
+        private readonly SceneContainer _parent;
+
+        public SceneContainer(SceneContainer parent = null)
+        {
+            _parent = parent;
+        }
 
         /// <summary>
         /// 등록 로그 출력 여부
@@ -51,7 +58,11 @@ namespace UnityConv.DI
 
         public object Resolve(Type type)
         {
-            return _instances.TryGetValue(type, out object instance) ? instance : null;
+            if (_instances.TryGetValue(type, out object instance))
+            {
+                return instance;
+            }
+            return _parent != null ? _parent.Resolve(type) : null;
         }
 
         public T Resolve<T>() where T : class

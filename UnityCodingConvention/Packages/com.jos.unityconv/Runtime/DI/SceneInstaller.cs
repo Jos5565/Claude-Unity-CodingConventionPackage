@@ -35,7 +35,8 @@ namespace UnityConv.DI
                 return;
             }
 
-            _container = new SceneContainer();
+            // 씬에 없는 타입은 ProjectInstaller(씬을 넘어 유지)에서 찾음
+            _container = new SceneContainer(ProjectInstaller.Container);
             Containers[scene] = _container;
 
             if (m_Binder != null)

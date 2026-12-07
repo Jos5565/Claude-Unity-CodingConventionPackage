@@ -24,7 +24,7 @@ $ARGUMENTS
 2. 없으면 작업 전에 프로젝트를 조사해 아래 항목으로 초안을 만들고, 사용자 확인 후 CLAUDE.md에 추가한다.
    - 작업 씬, Manager 루트 오브젝트
    - 폴더: Manager / UI / Service / Controller / Network(DataSource) / Data / Defs(enum) / 샘플 JSON / DI 바인더
-   - DI: 씬마다 기본 바인더 (Sample / Api 중 지금 쓰는 것)
+   - DI: 씬마다 기본 바인더 (Sample / Api 중 지금 쓰는 것), 프로젝트 바인더(`Resources/ProjectBinder`) 사용 여부
    - 팝업 여는 방법 (기본은 패키지의 `PopupService`, 프로젝트 전용 팝업 관리자가 있으면 그 클래스)
    - 서버 통신 클래스와 응답 래퍼 (기본은 패키지의 `APIService`, `APIResponse`), 취소 토큰 지원 여부. `APIService`면 `Resources/APIConfig` 에셋 위치
    - 공용 유틸, 입력, 태그 규칙 (값 없음 표시, 입력 시스템, 상태 Tag 등)
@@ -33,10 +33,10 @@ $ARGUMENTS
    - 이번 정리에서 제외할 것 (다른 씬이 쓰는 타입 등)
 3. **Base 코드**: `com.jos.unityconv` 패키지가 제공한다. 프로젝트에 복사하거나 새로 만들지 않는다.
    - 설치 확인: `Packages/manifest.json`의 `com.jos.unityconv`, 없으면 `Packages/com.jos.unityconv/package.json`(Embedded) 또는 `Packages/packages-lock.json`. 모두 없으면 작업 전에 설치를 안내한다. 예전 이름 `com.jos.code-conv`가 있으면 교체를 안내한다.
-   - 버전 확인: 이 스킬은 패키지 **v2.9.0** 기준이다. 프로젝트 패키지 버전(`package.json`의 version, git 주소의 `#vX.Y.Z`)이 더 낮으면 사용자에게 알리고, 아래 Base API 요약 대신 그 패키지의 `Skill~/code-conv/SKILL.md`(Embedded 폴더 또는 `Library/PackageCache/com.jos.unityconv*/`)를 기준으로 삼는다.
+   - 버전 확인: 이 스킬은 패키지 **v2.10.0** 기준이다. 프로젝트 패키지 버전(`package.json`의 version, git 주소의 `#vX.Y.Z`)이 더 낮으면 사용자에게 알리고, 아래 Base API 요약 대신 그 패키지의 `Skill~/code-conv/SKILL.md`(Embedded 폴더 또는 `Library/PackageCache/com.jos.unityconv*/`)를 기준으로 삼는다.
    - Bases: `using UnityConv.Bases;` (`ManagerBase`, `UIBase`, `UIBase<TData>`, `PopupService`)
    - Network: `using UnityConv.Network;` (`APIService`, `APIStore`, `APIResponse<T>`). `APIService`는 static이고 처음 쓸 때 `Resources/APIConfig`(APIStore 에셋)를 읽는다. 서버(Dev / Release 등)는 APIStore의 Servers 목록과 Selected Server로 고르고, 코드에서 서버 주소를 분기하지 않는다. 씬에 오브젝트를 두지 않는다 (예전 `NetworkManager`가 씬에 있으면 APIStore를 `Resources/APIConfig`로 옮기고 지우도록 안내).
-   - DI: `using UnityConv.DI;` (`[Inject]`, `SceneInstaller`, `SceneBinder`)
+   - DI: `using UnityConv.DI;` (`[Inject]`, `ProjectInstaller`, `SceneInstaller`, `SceneBinder`)
    - UI: `using UnityConv.UI;` (`ButtonToggle`, `RoundImage`, ToggleGroup 확장)
    - 팝업은 `UIBase.Show()` 기본값으로 `PopupService.Push(this)`가 연다. 닫기는 `PopupService.Close(this)`, 뒤로 가기는 `PopupService.Back()`. `PopupService`는 static 전역이라 씬에 오브젝트를 두지 않는다.
    - **팝업 스택 정책**: 새 팝업을 Push하면 이전 팝업은 닫힘이 아니라 **가려짐**이다.
@@ -59,7 +59,7 @@ IXxxDataSource                화면 Manager (초기화, 화면 공유 기능)
  ├ SampleSource ─[Inject]──▶  └ 데이터 Manager ──Initialize(this, data)──▶ XXXUI (SetData로 그림)
  └ ApiSource   (SceneBinder)    ◀──────── 요청 (조건 변경, 다른 팝업 열기, 닫힘 알림) ─┘
           ▲
-XXXService (static, DI 등록 안 함, 2개 이상 Manager가 참조)
+XXXService (IXxxService + 클래스, ProjectBinder 또는 Scene Binder에 등록, Manager / Controller / Service가 [Inject])
 ```
 
 허용 관계 (그 밖은 금지):
@@ -102,7 +102,7 @@ XXXService (static, DI 등록 안 함, 2개 이상 Manager가 참조)
   - 같은 씬에만 있으면: 그 Manager를 `SceneInstaller`의 `m_SceneObjects`에 등록하고, 쓰는 Manager는 `Instance` 대신 `[Inject] private XxxManager xxxManager;`로 받는다. `Instance`를 쓰는 곳이 없어지면 싱글톤 상속, `Instance`, `DontDestroyOnLoad`를 지운다.
   - 이번 범위 밖 코드가 `Instance`를 쓰면 싱글톤은 남기고 범위 안만 `[Inject]`로 바꾼다. 남은 사용처는 결과 보고에 적는다.
   - UI가 `Instance`를 쓰면 자기 Manager를 거치게 바꾼다 (UI는 `[Inject]` 안 씀).
-  - 여러 씬에서 쓰는 싱글톤(`DontDestroyOnLoad`)은 씬 단위 DI로 옮길 수 없다. 앱 전체 상태면 static Service로 옮길지 사용자에게 확인하고, 아니면 그대로 두고 보고한다.
+  - 여러 씬에서 쓰는 싱글톤(`DontDestroyOnLoad`)은 MonoBehaviour가 필요 없으면 Service로 바꿔 ProjectBinder에 등록할지 사용자에게 확인하고, 아니면 그대로 두고 보고한다.
 - **화면 Manager**: 하위 데이터 Manager를 `[SerializeField]`로 들고 `Awake`에서 순서대로 `Initialize(this)` (Awake 초기화는 화면 Manager만). 화면 공통 상태, 주기 갱신, 하위 Manager 간 화면 이동. DataSource는 만들지 않는다.
 - **데이터 Manager**: 화면 Manager의 자식 GameObject 컴포넌트, 이름도 `XxxManager` (Controller로 부르지 않음). 해당 데이터의 조회와 UI 전달. 연결 UI는 `[SerializeField]`로 들고 `BindViews`로 자신을 알린다 (Inspector에서 확인). DataSource는 `[Inject] private IXxxDataSource dataSource;`로 받는다.
 - **최초 조회**: 데이터 Manager는 화면 Manager가 부르는 `Initialize(screen)`에서 `BindViews` 다음에, 처음부터 보이는 위젯의 조회를 직접 시작한다. `HandleUIOpened`에 최초 조회를 맡기지 않는다 (UI의 OnEnable이 Manager 초기화보다 먼저 실행되면 호출되지 않음).
@@ -112,8 +112,8 @@ XXXService (static, DI 등록 안 함, 2개 이상 Manager가 참조)
 - **Manager 기능이 커지면 나눈다.** Manager에는 데이터 조회와 UI 전달만 남긴다.
   - 새 데이터의 조회와 UI 전달 → 데이터 Manager
   - 오브젝트 동작, 연출, 카메라, 3D 상호작용(씬 오브젝트 필요) → Controller (그 Manager의 자식, 아래 XXXController)
-  - 씬 오브젝트 없이 2개 이상 Manager가 쓰는 기능, 상태 → Service (static)
-- **DI**: `[Inject]`는 Manager만 쓴다 (UI에 쓰면 SceneInstaller가 주입하지 않고 에러). 주입 대상은 DataSource, 설정 에셋, 기존 싱글톤 Manager(위). Manager끼리 참조는 `[SerializeField]`, Service는 static이라 주입하지 않는다.
+  - 씬 오브젝트 없이 2개 이상 Manager가 쓰는 기능, 상태 → Service (DI 등록)
+- **DI**: `[Inject]`는 Manager, Controller, Service(바인더가 만드는 클래스)만 쓴다. UI는 쓰지 않는다 (쓰면 SceneInstaller가 주입하지 않고 에러, 필요한 값은 Manager가 Initialize로 넘김). 주입 대상은 DataSource, Service, 설정 에셋, 기존 싱글톤 Manager(위). Manager끼리 참조는 `[SerializeField]`.
 - 데이터가 다 와야 UI를 Initialize (여러 개면 `Task.WhenAll`).
 - Manager가 Initialize하지 않고 열린 UI(공용 상세 버튼 등)는 UIBase가 `HandleUIOpened`로 알려주고, 필요한 Manager만 오버라이드해 조회.
 - Manager가 Initialize하지 않는 그 밖의 진입점(3D 클릭 등)은 Controller가 이벤트로 알리고, 그 Controller를 가진 Manager가 구독한다 (XXXController).
@@ -145,8 +145,9 @@ XXXService (static, DI 등록 안 함, 2개 이상 Manager가 참조)
   - `public abstract void SetData(TData data)`
 - `PopupService` (static): `Push(Component)` (이전 팝업은 가려짐), `Close(Component)`, `Back()`, `CloseAll()`, `IsCovered(GameObject)`, `Get<T>()` (비활성 포함 씬 검색), `GetPrevious(Component)`, `LogEnabled`
 - DI (`UnityConv.DI`)
-  - `[Inject]` 필드: SceneInstaller가 다른 스크립트의 Awake 전에 채움 (비활성 오브젝트, 부모 클래스 private 필드 포함). 등록이 없으면 `[DI] ... 등록돼 있지 않습니다` 경고.
-  - `SceneInstaller` (씬마다 하나): `m_Binder`(SceneBinder), `m_SceneObjects`(그대로 등록할 씬 컴포넌트). 컨테이너는 그 씬에서만, 씬이 내려가면 정리.
+  - `[Inject]` 필드: 씬 오브젝트(Manager, Controller)는 SceneInstaller가 다른 스크립트의 Awake 전에 채움 (비활성 오브젝트, 부모 클래스 private 필드 포함). 바인더가 만드는 클래스(Service, DataSource)는 만들 때 채움. 등록이 없으면 `[DI] ... 등록돼 있지 않습니다` 경고.
+  - `ProjectInstaller` (static, 씬 오브젝트 없음): 첫 씬 로드 전에 `Resources/ProjectBinder`(SceneBinder 에셋)를 읽어 앱 전체 컨테이너를 만든다. 씬이 바뀌어도 유지, 앱이 끝나면 정리. 에셋이 없으면 빈 컨테이너.
+  - `SceneInstaller` (씬마다 하나): `m_Binder`(SceneBinder), `m_SceneObjects`(그대로 등록할 씬 컴포넌트). 컨테이너는 그 씬에서만, 씬이 내려가면 정리. 씬에 없는 타입은 ProjectInstaller에서 찾는다 (씬 등록이 우선).
   - `SceneBinder` (ScriptableObject, 메뉴 Create > UnityConv > DI > Scene Binder): `m_Classes`(new로 만들 클래스의 MonoScript), `m_Assets`(ScriptableObject). 인터페이스로도 등록됨.
     - `m_Classes`는 public 기본 생성자가 있는 일반 클래스만 (MonoBehaviour, ScriptableObject, abstract 불가).
     - 클래스 이름 문자열로만 만들어 코드 스트리핑에 지워질 수 있다. 등록하는 클래스에는 `[UnityEngine.Scripting.Preserve]`를 붙인다.
@@ -213,10 +214,32 @@ public class RobotDetailPopupUI : UIBase<RobotDetailData>
 ```
 
 ### XXXService
-- **2개 이상의 Manager가 참조해야 하는 기능이면 Service로 정의한다.** 앱 전체 기능, 상태(서버 통신, 팝업, 현재 라인, 로그인 사용자 등)도 Service.
+- **2개 이상의 Manager가 참조해야 하는 기능이면 Service로 정의한다.** 앱 전체 기능, 상태(현재 라인, 로그인 사용자 등)도 Service.
 - 한 Manager만 쓰면 그 Manager에 두고, 두 번째 Manager가 필요로 할 때 분리한다.
-- 항상 `static class`. 씬 오브젝트, MonoBehaviour, DI 등록 없음. 비동기는 async/await, 설정은 Resources 에셋을 처음 쓸 때 읽는다 (예: `APIService` ← `Resources/APIConfig`).
+- `IXxxService` 인터페이스 + 일반 클래스(public 기본 생성자, MonoBehaviour 아님)로 만들고 DI에 등록한다. 쓰는 쪽(Manager, Controller, 다른 Service)이 `[Inject] private IXxxService xxxService;`로 받는다. static class로 만들지 않는다.
+  - 씬을 넘어 유지되는 기능, 상태(로그인 사용자, 현재 라인 등): `Resources/ProjectBinder`에 등록 (아래 Installer 생성 규칙).
+  - 그 씬에서만 쓰는 기능: 그 씬의 Scene Binder에 등록.
+  - 판단 기준은 "다른 씬에서도 그 상태를 읽는가". 애매하면 사용자에게 확인한다.
+  - 의존 방향: 씬 Service는 프로젝트 Service를 `[Inject]`로 받을 수 있다. 프로젝트 Service는 씬 Service를 받지 않는다 (씬이 바뀌면 사라짐).
+  - 정리할 게 있으면 `IDisposable`을 구현한다 (컨테이너가 정리할 때 Dispose).
+- 예외: 패키지 인프라 `APIService`, `PopupService`는 이름은 Service지만 static이다. 그대로 쓴다.
+- **기존 static Service 전환** (정리하지 않은 코드와 섞여 있는 동안에도 동작하게)
+  1. 프로젝트의 static Service 목록을 만들고 프로젝트용 / 씬용으로 나눠 사용자에게 확인한다 (인프라 `APIService`, `PopupService` 제외).
+  2. `IXxxService`와 구현 클래스를 만들어 해당 바인더에 등록한다.
+  3. 프로젝트용은 기존 static 클래스를 바로 지우지 않는다. 내부를 `ProjectInstaller.Container.Resolve<IXxxService>()`에 넘기는 얇은 껍데기로 바꾸고 `[Obsolete("IXxxService를 [Inject]로 받으세요")]`를 붙인다 (상태는 구현 클래스 하나에만 둠, Container가 null이면 경고 후 기본값).
+  4. 화면을 정리할 때마다 그 화면의 호출부를 `[Inject]`로 바꾼다.
+  5. 껍데기를 부르는 곳이 없어지면 static 클래스를 지운다 (사용자 요청 시, 5절 2차 정리와 같음).
+  - 씬용은 씬마다 인스턴스가 달라 껍데기로 감쌀 수 없다. 호출부를 한 번에 `[Inject]`로 바꾸고, 범위 밖 호출부가 있으면 사용자에게 먼저 확인한다.
 - 프로젝트 설정의 Service 폴더에 둔다.
+
+### Installer 생성 규칙
+- **SceneInstaller**: `[Inject]`를 쓰는 오브젝트가 있는 씬마다 하나. 프로젝트 Service만 쓰는 씬도 SceneInstaller가 있어야 주입된다.
+  - 없으면 자동으로 만든다: 오브젝트 이름 `SceneInstaller`, 루트 맨 아래(2절 씬 구조), 그 씬의 기본 바인더(`<씬> Sample Binder` / `<씬> Api Binder`) 연결. 씬에서 등록할 것이 없으면 바인더는 비워 둔다.
+  - 이미 있으면 새로 만들지 않고 기존 바인더에 등록만 추가한다. 한 씬에 둘 이상 두지 않는다.
+- **ProjectInstaller**: 코드로 자동 실행되므로 씬에 만들지 않는다. 프로젝트 Service가 처음 생길 때 `Assets/Resources/ProjectBinder.asset`(SceneBinder 에셋)을 하나 만들고 `m_Classes`에 등록한다. 이름과 위치를 바꾸지 않는다 (`Resources.Load("ProjectBinder")`).
+  - 프로젝트에 하나만 둔다. 이미 있으면 등록만 추가한다.
+  - Sample / Api 전환이 필요한 DataSource는 ProjectBinder가 아니라 씬 바인더에 둔다.
+- 바인더 생성은 Unity MCP로 하고 (SerializedObject로 `m_Classes` 설정 후 저장), MCP가 없으면 메뉴 Create > UnityConv > DI > Scene Binder로 만들도록 안내한다.
 - Manager, UI를 모른다. 값 반환이나 이벤트 발행만. 분리해도 Manager의 public 메서드는 유지해 UI 영향 없음.
 
 ### DataSource (Network 계층)
@@ -236,7 +259,7 @@ Manager가 하던 일 중 **데이터 조회와 UI 전달이 아닌 기능**(오
 - Controller 오브젝트는 자신을 제어하는 Manager의 자식으로 둔다 (아래 씬 구조). 어느 Manager도 제어하지 않으면 `Manager` 그룹 바로 아래.
 - 대상이 프리팹이면 (실행 중 생성하거나 두 곳 이상에서 씀) 그 프리팹 루트가 자기 Controller를 갖는다. 바깥 Controller는 프리팹 안을 직접 참조하지 않고 그 Controller의 public 메서드를 호출한다.
 - Unity 이벤트도 Controller에서 처리한다: 클릭은 `Physics.Raycast`로 맞은 Collider를 목록에서 찾고, 보임 여부는 `Renderer.isVisible`, Animator는 참조해서 제어. 충돌, Animator 이벤트처럼 대상 오브젝트에 스크립트가 꼭 있어야 할 때만 대상에 전달용 컴포넌트를 두고 결과 보고에 적는다.
-- Manager, UI를 모른다. 화면 상태에 따라 제어할 때는 Manager → Controller public 메서드 한 방향. 클릭처럼 Manager에 알려야 하면 Controller가 `public event Action<T>`를 열고 Manager가 OnEnable / OnDisable에서 구독, 해제한다. 여러 Manager가 제어하면 `SceneInstaller`의 `m_SceneObjects`에 등록하고 `[Inject]`로 받는다.
+- Manager, UI를 모른다. 화면 상태에 따라 제어할 때는 Manager → Controller public 메서드 한 방향. 클릭처럼 Manager에 알려야 하면 Controller가 `public event Action<T>`를 열고 Manager가 OnEnable / OnDisable에서 구독, 해제한다. 여러 Manager가 제어하면 `SceneInstaller`의 `m_SceneObjects`에 등록하고 `[Inject]`로 받는다. Controller가 Service를 써야 하면 `[Inject]`로 받는다.
 - 프로젝트 스크립트에만 적용한다 (Collider, Animator, TMP 등은 원래 위치).
 - 기존 코드 정리 시 Controller로 옮기는 것은 정리 범위 안에서만, 옮긴 목록은 결과 보고에 적는다.
 
@@ -290,11 +313,11 @@ SceneInstaller             (항상 맨 아래)
 1. **조사**: 임시 데이터(`CreateSample*`, `useSample`, 하드코딩), 직접 조회, 조건 비교 코드, 싱글톤 `.Instance` 사용을 찾는다. UI를 위젯 / 팝업, 조건 변경이 있는 UI로 분류한다. 다른 Manager에 비슷한 코드가 있는지, 다른 씬이 참조하는 타입인지(`.meta` guid로 씬, 프리팹 검색 + 타입명 grep) 확인한다.
 2. **Data**: 이름 규칙대로 Data 폴더로 옮기고, 공통 계산을 `GetXxx()`로.
 3. **DataSource**: 인터페이스, Sample, Api, 샘플 JSON, API 경로 등록. 기존 `new XxxSampleSource()`, `useSample` 분기는 지우고 바인더로 옮긴다.
-   - 바인더가 없으면 **자동으로 만든다**: Unity MCP로 프로젝트 설정의 바인더 폴더에 `<씬> Sample Binder.asset`, `<씬> Api Binder.asset`을 만들고 `m_Classes`에 구현 MonoScript를 넣는다 (SerializedObject로 설정 후 저장). MCP가 없으면 메뉴 Create > UnityConv > DI > Scene Binder로 만들도록 안내한다.
+   - 바인더가 없으면 **자동으로 만든다**: 프로젝트 설정의 바인더 폴더에 `<씬> Sample Binder.asset`, `<씬> Api Binder.asset`을 만들고 `m_Classes`에 구현 MonoScript를 넣는다 (2절 Installer 생성 규칙).
 4. **Base**: 패키지 클래스를 쓴다 (0절). `using UnityConv.Bases;` / `using UnityConv.Network;` / `using UnityConv.DI;` 추가.
 5. **UI**: UIBase 상속, Initialize 규칙, 요청은 Manager로, 조회, 조건 비교 코드 제거.
 6. **Manager**: 화면 Manager + 데이터 Manager, `[Inject]`로 DataSource, Request로 조회와 Initialize. `.Instance`는 2절 규칙대로 `[Inject]`로 바꾼다.
-7. **씬 연결**: Manager GameObject 추가, 참조 연결. 씬에 `SceneInstaller`가 없으면 **자동으로 만든다** (오브젝트 이름 `SceneInstaller`, 루트 맨 아래, 기본 바인더 연결). 오브젝트 위치는 2절 씬 구조를 따른다. 이미 있으면 기존 바인더에 등록만 추가한다. 주입할 기존 싱글톤 Manager는 `m_SceneObjects`에 넣는다.
+7. **씬 연결**: Manager GameObject 추가, 참조 연결. SceneInstaller, ProjectBinder는 2절 Installer 생성 규칙대로 만들거나 등록만 추가한다. 오브젝트 위치는 2절 씬 구조를 따른다. 주입할 기존 싱글톤 Manager는 `m_SceneObjects`에 넣는다.
 8. **검증**: 컴파일 에러 0, `[DI]` 경고 0, 플레이 모드에서 모든 UI 열기, 조건 변경, 빠른 연타, 응답 전 닫기, 화면 전환. 플레이 후 씬 dirty 아님, `git status`로 범위 밖 변경 없음.
    - 확인은 콘솔 로그와 텍스트 상태(오브젝트 활성 여부, 컴포넌트 값, `IsShown`)로 한다. **스크린샷은 사용자가 요청할 때만** 찍는다 (이미지 한 장이 코드 파일 수십 개만큼 토큰을 씀). 단, 새 UI를 만들었으면 잘림, 겹침 확인용으로 한 장 찍는다.
    - 바인더나 DI 구현을 새로 만들었거나 바꿨으면 대상 플랫폼 Player 빌드를 한 번 실행해 Sample / Api 바인딩을 확인한다 (스트리핑). 못 하면 보고에 적는다.
@@ -330,7 +353,7 @@ SceneInstaller             (항상 맨 아래)
   - 편집 후 씬을 다시 열어 Missing Script, 끊긴 참조가 없는지 확인한다.
 
 ## 6. 보류 (구현하지 말고 필요 시 사용자와 논의)
-- 로딩, 에러 관제 (서버 통신 실패 정보 → 전역 상태 Service)
-- 다른 씬이 쓰는 enum, 여러 씬에서 쓰는 싱글톤의 Service 전환 (사용자가 원할 때만)
+- 로딩, 에러 관제 (서버 통신 실패 정보 → 프로젝트 Service)
+- 다른 씬이 쓰는 enum 이동 (사용자가 원할 때만)
 - 저장, 삭제 같은 변경 작업의 공통 처리 (중복 실행 방지, 요청 중 닫힘, 성공 후 재조회). 지금 `Request`는 조회 전용이다.
 - 실패, 빈 결과의 화면 처리 기준 (실패 시 기존 결과 유지 여부, 실패 안내, 재시도)
