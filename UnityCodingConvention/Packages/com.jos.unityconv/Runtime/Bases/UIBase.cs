@@ -31,6 +31,14 @@ namespace UnityConv.Bases
         /// </summary>
         protected virtual bool IsPopup => true;
 
+        /// <summary>
+        /// 위 팝업에 가려져도 끄지 않고 화면에 남길지 (아래 팝업과 Modal Dim 겹이 보이는 디자인), 기본은 끔
+        /// 남겨도 가려짐 동안 OnClosed, 다시 위로 오면 OnOpened가 호출된다
+        /// </summary>
+        protected virtual bool CanShowWhenCovered => false;
+
+        internal bool CanStayVisibleWhenCovered => CanShowWhenCovered;
+
         // * 자식은 OnEnable/OnDisable 대신 OnOpened/OnClosed에서 구독, 해제
         private void OnEnable()
         {
@@ -47,13 +55,36 @@ namespace UnityConv.Bases
         private void OnDisable()
         {
             IsShown = false;
-            OnClosed();
+            // 보이는 채로 가려졌던 팝업은 가려질 때 이미 OnClosed를 호출함
+            if (!_isCovered)
+            {
+                OnClosed();
+            }
             if (PopupService.IsCovered(gameObject))
             {
                 _isCovered = true;
                 return;
             }
+            _isCovered = false;
             Close();
+        }
+
+        /// <summary>
+        /// 화면에 남은 채로 가려짐 (CanShowWhenCovered, PopupService가 호출)
+        /// </summary>
+        internal void HandleCoveredVisible()
+        {
+            _isCovered = true;
+            OnClosed();
+        }
+
+        /// <summary>
+        /// 화면에 남은 채로 가려졌다 다시 맨 위로 (OnEnable이 오지 않아 PopupService가 호출)
+        /// </summary>
+        internal void HandleUncoveredVisible()
+        {
+            _isCovered = false;
+            OnOpened();
         }
 
         /// <summary>

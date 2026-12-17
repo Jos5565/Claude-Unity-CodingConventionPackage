@@ -26,7 +26,7 @@ namespace UnityConv.Editor
         private const string McpPackageUrl = "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main";
         private const string McpCheckedKey = "UnityConv.McpChecked"; // 에디터 세션당 한 번만 확인
 
-        private static AddRequest _mcpRequest;
+        private static AddRequest mcpRequest;
 
         private static string McpNeverAskKey => $"UnityConv.McpNeverAsk.{Application.dataPath}";
 
@@ -35,28 +35,60 @@ namespace UnityConv.Editor
             EditorApplication.delayCall += Run;
         }
 
-        [MenuItem("Tools/UnityConv/Reinstall Skill")]
-        private static void ReinstallSkill()
+        /// <summary>
+        /// Unity-MCP 설치 요청이 끝났을 때 (창 갱신용)
+        /// </summary>
+        public static event Action McpInstallChanged;
+
+        public static string SkillCommand => $"/{SkillName}";
+        public static string SkillFolder => Path.Combine(GetClaudeConfigDir(), "skills", SkillName);
+        public static bool IsMcpInstalled => IsPackageInstalled(McpPackageName);
+        public static bool IsMcpInstalling => mcpRequest != null;
+
+        /// <summary>
+        /// 설치된 스킬 버전 (설치 기록이 없으면 null), 패키지 원본과 내용이 같으면 isCurrent
+        /// </summary>
+        public static string GetInstalledSkillVersion(out bool isCurrent)
+        {
+            isCurrent = false;
+            string stampPath = Path.Combine(SkillFolder, StampFileName);
+            if (!File.Exists(stampPath))
+            {
+                return null;
+            }
+
+            string[] stamp = File.ReadAllText(stampPath).Split('\n');
+            PackageInfo package = PackageInfo.FindForAssembly(typeof(SkillInstaller).Assembly);
+            string source = package != null ? Path.Combine(package.resolvedPath, "Skill~", SkillName) : null;
+            isCurrent = source != null && Directory.Exists(source) && stamp.Length > 1 && stamp[0] == package.version && stamp[1] == ComputeHash(source);
+            return stamp[0];
+        }
+
+        public static string GetMcpVersion()
+        {
+            PackageInfo mcp = PackageInfo.GetAllRegisteredPackages().FirstOrDefault(package => package.name == McpPackageName);
+            return mcp != null ? mcp.version : null;
+        }
+
+        public static void ReinstallSkill()
         {
             InstallSkill(true);
         }
 
-        [MenuItem("Tools/UnityConv/Open Skill Folder")]
-        private static void OpenSkillFolder()
+        public static void OpenSkillFolder()
         {
-            string target = Path.Combine(GetClaudeConfigDir(), "skills", SkillName);
+            string target = SkillFolder;
             if (!Directory.Exists(target))
             {
-                EditorUtility.DisplayDialog("UnityConv", $"스킬이 아직 설치되지 않았습니다.\n{target}\n\nTools > UnityConv > Reinstall Skill로 설치하세요.", "확인");
+                EditorUtility.DisplayDialog("UnityConv", $"스킬이 아직 설치되지 않았습니다.\n{target}\n\nTools > UnityConv > UnityConv 창에서 스킬을 다시 설치하세요.", "확인");
                 return;
             }
             EditorUtility.RevealInFinder(Path.Combine(target, "SKILL.md"));
         }
 
-        [MenuItem("Tools/UnityConv/Install Unity-MCP")]
-        private static void InstallMcpMenu()
+        public static void InstallMcpManual()
         {
-            if (IsPackageInstalled(McpPackageName))
+            if (IsMcpInstalled)
             {
                 EditorUtility.DisplayDialog("UnityConv", "Unity-MCP가 이미 설치돼 있습니다.", "확인");
                 return;
@@ -282,7 +314,7 @@ namespace UnityConv.Editor
 
             int choice = EditorUtility.DisplayDialogComplex(
                 "UnityConv",
-                "Unity-MCP(com.coplaydev.unity-mcp)가 설치돼 있지 않습니다.\nClaude Code가 Unity 에디터를 다룰 수 있도록 같이 설치할까요?\n\n나중에 Tools > UnityConv > Install Unity-MCP 로도 설치할 수 있습니다.",
+                "Unity-MCP(com.coplaydev.unity-mcp)가 설치돼 있지 않습니다.\nClaude Code가 Unity 에디터를 다룰 수 있도록 같이 설치할까요?\n\n나중에 Tools > UnityConv > UnityConv 창에서도 설치할 수 있습니다.",
                 "설치",
                 "다시 묻지 않음",
                 "나중에");
@@ -299,33 +331,34 @@ namespace UnityConv.Editor
 
         private static void InstallMcp()
         {
-            if (_mcpRequest != null)
+            if (mcpRequest != null)
             {
                 return;
             }
 
             Debug.Log($"{LogTag} Unity-MCP 설치 중: {McpPackageUrl}");
-            _mcpRequest = Client.Add(McpPackageUrl);
+            mcpRequest = Client.Add(McpPackageUrl);
             EditorApplication.update += WaitMcpInstall;
         }
 
         private static void WaitMcpInstall()
         {
-            if (!_mcpRequest.IsCompleted)
+            if (!mcpRequest.IsCompleted)
             {
                 return;
             }
 
             EditorApplication.update -= WaitMcpInstall;
-            if (_mcpRequest.Status == StatusCode.Success)
+            McpInstallChanged?.Invoke();
+            if (mcpRequest.Status == StatusCode.Success)
             {
-                Debug.Log($"{LogTag} Unity-MCP 설치 완료 ({_mcpRequest.Result.version})");
+                Debug.Log($"{LogTag} Unity-MCP 설치 완료 ({mcpRequest.Result.version})");
             }
             else
             {
-                Debug.LogError($"{LogTag} Unity-MCP 설치 실패: {_mcpRequest.Error?.message}");
+                Debug.LogError($"{LogTag} Unity-MCP 설치 실패: {mcpRequest.Error?.message}");
             }
-            _mcpRequest = null;
+            mcpRequest = null;
         }
 
         private static bool IsPackageInstalled(string packageName)

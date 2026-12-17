@@ -5,7 +5,8 @@
         "UnityConv.UI",
         "Nobi.UiRoundedCorners",
         "UnityEngine.UI",
-        "UnityEditor.UI"
+        "UnityEditor.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

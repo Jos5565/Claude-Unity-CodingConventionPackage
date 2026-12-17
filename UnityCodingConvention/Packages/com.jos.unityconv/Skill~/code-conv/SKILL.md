@@ -33,13 +33,14 @@ $ARGUMENTS
    - 이번 정리에서 제외할 것 (다른 씬이 쓰는 타입 등)
 3. **Base 코드**: `com.jos.unityconv` 패키지가 제공한다. 프로젝트에 복사하거나 새로 만들지 않는다.
    - 설치 확인: `Packages/manifest.json`의 `com.jos.unityconv`, 없으면 `Packages/com.jos.unityconv/package.json`(Embedded) 또는 `Packages/packages-lock.json`. 모두 없으면 작업 전에 설치를 안내한다. 예전 이름 `com.jos.code-conv`가 있으면 교체를 안내한다.
-   - 버전 확인: 이 스킬은 패키지 **v2.10.0** 기준이다. 프로젝트 패키지 버전(`package.json`의 version, git 주소의 `#vX.Y.Z`)이 더 낮으면 사용자에게 알리고, 아래 Base API 요약 대신 그 패키지의 `Skill~/code-conv/SKILL.md`(Embedded 폴더 또는 `Library/PackageCache/com.jos.unityconv*/`)를 기준으로 삼는다.
+   - 버전 확인: 이 스킬은 패키지 **v2.14.0** 기준이다. 프로젝트 패키지 버전(`package.json`의 version, git 주소의 `#vX.Y.Z`)이 더 낮으면 사용자에게 알리고, 아래 Base API 요약 대신 그 패키지의 `Skill~/code-conv/SKILL.md`(Embedded 폴더 또는 `Library/PackageCache/com.jos.unityconv*/`)를 기준으로 삼는다.
    - Bases: `using UnityConv.Bases;` (`ManagerBase`, `UIBase`, `UIBase<TData>`, `PopupService`)
    - Network: `using UnityConv.Network;` (`APIService`, `APIStore`, `APIResponse<T>`). `APIService`는 static이고 처음 쓸 때 `Resources/APIConfig`(APIStore 에셋)를 읽는다. 서버(Dev / Release 등)는 APIStore의 Servers 목록과 Selected Server로 고르고, 코드에서 서버 주소를 분기하지 않는다. 씬에 오브젝트를 두지 않는다 (예전 `NetworkManager`가 씬에 있으면 APIStore를 `Resources/APIConfig`로 옮기고 지우도록 안내).
    - DI: `using UnityConv.DI;` (`[Inject]`, `ProjectInstaller`, `SceneInstaller`, `SceneBinder`)
    - UI: `using UnityConv.UI;` (`ButtonToggle`, `RoundImage`, ToggleGroup 확장)
    - 팝업은 `UIBase.Show()` 기본값으로 `PopupService.Push(this)`가 연다. 닫기는 `PopupService.Close(this)`, 뒤로 가기는 `PopupService.Back()`. `PopupService`는 static 전역이라 씬에 오브젝트를 두지 않는다.
    - **팝업 스택 정책**: 새 팝업을 Push하면 이전 팝업은 닫힘이 아니라 **가려짐**이다.
+     - 가려진 팝업은 기본으로 꺼진다. 디자인이 아래 팝업과 Modal Dim 겹을 보여 주면 그 UI에서 `protected override bool CanShowWhenCovered => true;`로 화면에 남긴다 (가려짐 동안 위 팝업의 ModalDim이 입력을 막음).
      - 가려진 팝업은 진행 중 요청과 화면 상태(스크롤, 필터, 선택)를 유지한다. 다시 위로 오면 재조회, 리셋 없이 그대로 보인다 (`OnClosed` / `OnOpened`는 호출됨).
      - Close / Back / CloseAll로 스택에서 빠질 때만 닫힘이다 (요청 취소, 다음 Initialize 때 리셋).
      - 가려진 팝업에 Initialize하면 앞으로 꺼내지 않고 데이터만 적용한다. 돌아올 때 새 데이터가 필요하면 Manager가 명시적으로 다시 조회한다.
@@ -95,6 +96,7 @@ XXXService (IXxxService + 클래스, ProjectBinder 또는 Scene Binder에 등록
 - 열 때 데이터 외 조건(기간, 위치, 진입 경로 등)이 필요하면 `SetRange` / `SetBay` 같은 설정 메서드를 두고 Manager가 **Initialize 전에** 호출한다.
 - 카드 탭처럼 UI가 고른 조건으로 Manager가 다시 조회해야 하면 UI가 `SelectedRange` 같은 읽기 속성을 노출한다.
 - 팝업 안 조건 변경 결과는 Data(서버 응답 형태)를 SetData로 받고, 조건 표시는 UI가 들고 있는 선택 조건으로 갱신한다. 화면용 Data를 따로 만들지 않는다.
+- SetData에서 만드는 반복 항목(행, 막대)은 재사용한다. 매번 `Destroy` 후 `Instantiate`하지 않는다 (`Destroy`는 프레임 끝에 실행돼 열린 UI를 다시 Initialize하면 이전 항목이 겹침). 목록을 두고 모자라면 만들고 남으면 비활성화한다. 행, 막대 같은 작은 View는 `UIBase`가 아닌 MonoBehaviour로 두고 XXXUI가 그린다.
 
 ### XXXManager
 - `ManagerBase` 상속. **MonoSingleton 사용 금지.**
@@ -138,7 +140,7 @@ XXXService (IXxxService + 클래스, ProjectBinder 또는 Scene Binder에 등록
   - `OnDisable`, `OnDestroy`는 virtual이고 전체 요청을 취소한다. 오버라이드하면 `base.OnDisable()` / `base.OnDestroy()`를 호출한다.
 - `UIBase : MonoBehaviour`
   - `protected ManagerBase Owner`, `public bool IsShown`, `public bool IsCovered` (위 팝업에 가려짐)
-  - `protected virtual bool IsPopup => true` (위젯은 false), `protected virtual void Show()` (기본 `PopupService.Push(this)`), `protected virtual void ResetView()`
+  - `protected virtual bool IsPopup => true` (위젯은 false), `protected virtual bool CanShowWhenCovered => false` (가려져도 화면에 남김), `protected virtual void Show()` (기본 `PopupService.Push(this)`), `protected virtual void ResetView()`
   - `protected virtual void OnOpened()` / `OnClosed()`: OnEnable / OnDisable 대신 쓴다 (UIBase가 OnEnable/OnDisable을 private으로 씀, 자식이 만들면 안 됨).
 - `UIBase<TData> : UIBase` (TData는 class)
   - `public void Initialize(ManagerBase owner, TData data)`: 닫혀 있으면 Show + (닫힌 뒤 처음이면) ResetView, 가려져 있으면 꺼내지 않음, 그다음 SetData.
@@ -291,6 +293,10 @@ SceneInstaller             (항상 맨 아래)
   - 값을 이벤트 없이 바꿀 때는 `SetIsOnWithoutNotify`. 그룹에서 켜진 토글 조회는 `group.ActiveButtonToggles()`, `group.AnyButtonTogglesOn()`.
   - XXXUI는 `OnOpened`에서 `onClick` / `onValueChanged`에 리스너를 등록하고 `OnClosed`에서 해제한다.
 - 둥근 모서리 이미지는 `RoundImage`를 쓴다 (Sprite는 Image 모드, Texture(RenderTexture 등)는 `sourceType = RawImage` + `texture`). 새로 만들 때는 메뉴 GameObject > UI (Canvas) > Button Toggle / Round Image.
+- **Figma 화면 가져오기**: 메뉴 Tools > UnityConv > UnityConv 창의 Figma 가져오기. 프로젝트 Figma 파일 링크는 `ProjectSettings/UnityConvFigmaSettings.asset`(팀 공유), 개인 토큰은 EditorPrefs. 프레임 링크나 노드 ID(`10803-117670`)로 선택한 Canvas 하위 오브젝트 아래(없으면 씬의 `Canvas`)에 만든다.
+  - 프레임 → RectTransform(제약 → 앵커), 칠, 모서리, 테두리 → `Image` / `RoundImage`, 텍스트 → TMP(폰트 매핑), 벡터, 아이콘 → PNG Sprite(설정의 Sprite 폴더, 해시로 재사용). 그림자, 블러, 회전은 가져오지 않는다.
+  - 가져온 오브젝트는 Figma 레이어 이름 그대로다. XXXUI에 연결할 때 5절 규칙으로 이름을 바꾸고, 버튼 역할 프레임은 `ButtonToggle`로 바꾼다. 반복 행(표, 막대)은 하나만 남겨 프리팹으로 만들고 SetData에서 생성한다.
+  - 사용자가 Figma 링크로 새 UI를 요청하면 이 도구로 가져왔는지 먼저 확인한다. 가져오지 않았으면 **토큰 없이 Claude가 직접 가져온다**: Figma MCP로 노드를 직렬화(`figma-serializer.js`)해 폴더에 두고 Unity MCP로 `FigmaClaudeImport.Prepare` / `Import`를 부른다. 절차와 가져온 뒤 code-conv 구조로 바꾸는 규칙(팝업 루트와 ModalDim, 반복 요소 프리팹과 LayoutGroup, 막대 앵커)은 스킬 폴더의 `design-import.md`를 따른다.
 
 ## 3. 코드 컨벤션 (공통)
 - **필드 이름**: private / protected / internal(`[SerializeField]`, `[Inject]` 포함)은 camelCase, public은 PascalCase. 접두사(`_`, `m_`, `text_`) 없음. `[SerializeField] private` + `[Header]`로 묶는다.
@@ -320,6 +326,7 @@ SceneInstaller             (항상 맨 아래)
 7. **씬 연결**: Manager GameObject 추가, 참조 연결. SceneInstaller, ProjectBinder는 2절 Installer 생성 규칙대로 만들거나 등록만 추가한다. 오브젝트 위치는 2절 씬 구조를 따른다. 주입할 기존 싱글톤 Manager는 `m_SceneObjects`에 넣는다.
 8. **검증**: 컴파일 에러 0, `[DI]` 경고 0, 플레이 모드에서 모든 UI 열기, 조건 변경, 빠른 연타, 응답 전 닫기, 화면 전환. 플레이 후 씬 dirty 아님, `git status`로 범위 밖 변경 없음.
    - 확인은 콘솔 로그와 텍스트 상태(오브젝트 활성 여부, 컴포넌트 값, `IsShown`)로 한다. **스크린샷은 사용자가 요청할 때만** 찍는다 (이미지 한 장이 코드 파일 수십 개만큼 토큰을 씀). 단, 새 UI를 만들었으면 잘림, 겹침 확인용으로 한 장 찍는다.
+   - UI를 새로 만들었거나 레이아웃을 바꿨으면 스킬 폴더의 `ui-verify.md` 절차(구조 점검 → 화면 점검 → 토글 누르며 점검 → 실제 클릭으로 버튼 동작 → Figma와 나란히 보기)로 점검, 보정한다. 도구는 패키지 `UIAudit`.
    - 바인더나 DI 구현을 새로 만들었거나 바꿨으면 대상 플랫폼 Player 빌드를 한 번 실행해 Sample / Api 바인딩을 확인한다 (스트리핑). 못 하면 보고에 적는다.
    - MCP가 없어 씬 연결이나 플레이 검증을 못 하면 코드까지만 완료로 보고하고, 남은 연결 작업을 목록으로 적는다.
    - 씬, 프리팹 YAML은 통째로 읽지 않고 guid, 오브젝트 이름으로 grep해 필요한 블록만 본다.
@@ -328,13 +335,15 @@ SceneInstaller             (항상 맨 아래)
 
 ### 신규 기능(새 팝업, 위젯, 화면) 개발
 처음부터 이 구조로 만든다.
+0. **기획 확인**: UnityConv 창의 설정(Figma 파일 링크, 토큰 저장 여부, 스프라이트 폴더, 폰트 매핑, Notion 기획서, Unity-MCP 방식)은 `<Unity 프로젝트>/UserSettings/UnityConvContext.json` 하나에 요약돼 있으니 먼저 읽는다 (창이 자동으로 쓰는 읽기 전용 파일, 고치지 않는다). Notion 기획서를 기준으로 작업하면 분석을 시작할 때 `<Unity 프로젝트>/UserSettings/UnityConvClaudeWork.json`에 `{"title": "<Notion 페이지 이름>", "url": "<페이지 링크>", "updatedAt": "<ISO 8601 시간>", "source": "claude"}`을 쓴다 (UnityConv 창의 Notion 섹션에 표시, 사람마다 다른 값이라 git에 올리지 않음). 사용자가 UnityConv 창에서 링크를 넣으면 같은 파일에 `"source": "user"`(이름은 링크에서 추정)로 기록되므로, 링크 없이 "기획서 기준으로" 작업을 요청받으면 이 파일의 `url`을 읽는다. 페이지를 읽은 뒤 실제 이름과 `"source": "claude"`로 덮어쓴다. 다른 페이지로 넘어가면 갱신하고, 작업을 마쳐도 지우지 않는다.
+   - 기획서와 Figma로 화면을 새로 만들면 스킬 폴더의 `design-import.md` 절차(기획서 화면 절만 읽기 → 팝업 노드 확인 → 토큰 없이 가져오기 → 구조 변환 → 검증)를 따른다.
 1. **소속 정하기**: 기존 데이터 Manager 소관이면 거기에 추가, 새 데이터 단위면 데이터 Manager를 새로 만들어 화면 Manager에 연결.
 2. **Data**: 서버 응답 형식대로 `XxxData` / `XxxListData`, 계산은 `GetXxx()`.
 3. **DataSource**: 인터페이스에 `GetXxxAsync(조건, CancellationToken)` 추가, Sample(샘플 JSON), Api 구현. 새 구현은 Sample / Api 바인더에 등록 (없으면 위 3단계처럼 생성).
 4. **UI**: `UIBase<XxxData>` 상속, `SetData`, `OnOpened` / `OnClosed`, `ResetView`. 화면 이동, 조건 변경은 자기 Manager 메서드.
 5. **Manager**: `[Inject] private IXxxDataSource dataSource;`, `OpenXxx` / `RequestXxx`에서 `Request(ui, fetch, apply)`, 연결 UI는 `[SerializeField]` + `BindViews`.
 6. **오브젝트, 프리팹 이름**: 스크립트 이름, 연결된 필드 이름의 PascalCase와 같게 (5절).
-7. **씬 연결, 검증**: 위 7, 8과 같음.
+7. **씬 연결, 검증**: 위 7, 8과 같음. UI 점검, 보정은 `ui-verify.md`.
 
 ## 5. 이름 변경 주의
 - 클래스, 파일 이름은 `.meta`를 같이 옮겨 guid 유지 (씬, 프리팹 연결 유지).

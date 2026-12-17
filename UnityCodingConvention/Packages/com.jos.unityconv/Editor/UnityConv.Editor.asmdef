@@ -2,7 +2,8 @@
     "name": "UnityConv.Editor",
     "rootNamespace": "UnityConv.Editor",
     "references": [
-        "GUID:fc1b1931745445bbbea01fa9e4862314"
+        "GUID:fc1b1931745445bbbea01fa9e4862314",
+        "GUID:2f9c20c57f90d4624b7ab02b217d50cb"
     ],
     "includePlatforms": [
         "Editor"

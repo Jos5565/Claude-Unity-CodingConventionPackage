@@ -25,16 +25,20 @@ namespace UnityConv.Editor
         private const string LastCheckKey = "UnityConv.LastUpdateCheck"; // 하루 한 번
         private const string SkipVersionKey = "UnityConv.SkipVersion";
 
-        private static bool _checking;
-        private static AddRequest _addRequest;
+        private static bool checking;
+        private static AddRequest addRequest;
 
         static PackageUpdater()
         {
             EditorApplication.delayCall += AutoCheck;
         }
 
-        [MenuItem("Tools/UnityConv/Check for Updates")]
-        private static void CheckMenu()
+        public static bool IsBusy => checking || addRequest != null;
+
+        /// <summary>
+        /// 결과(최신, 새 버전, 실패)를 대화상자로 알림
+        /// </summary>
+        public static void CheckManual()
         {
             Check(true);
         }
@@ -62,7 +66,7 @@ namespace UnityConv.Editor
         /// </summary>
         private static async void Check(bool manual)
         {
-            if (_checking || _addRequest != null)
+            if (checking || addRequest != null)
             {
                 return;
             }
@@ -80,7 +84,7 @@ namespace UnityConv.Editor
             string installUrl = GetInstallUrl(package);
             string repoUrl = installUrl.Split('?', '#')[0];
 
-            _checking = true;
+            checking = true;
             string latestTag;
             try
             {
@@ -97,7 +101,7 @@ namespace UnityConv.Editor
             }
             finally
             {
-                _checking = false;
+                checking = false;
             }
 
             string latestVersion = latestTag?.Substring(1);
@@ -199,28 +203,28 @@ namespace UnityConv.Editor
         private static void Install(string url)
         {
             Debug.Log($"{LogTag} 업데이트 설치 중: {url}");
-            _addRequest = Client.Add(url);
+            addRequest = Client.Add(url);
             EditorApplication.update += WaitInstall;
         }
 
         private static void WaitInstall()
         {
-            if (!_addRequest.IsCompleted)
+            if (!addRequest.IsCompleted)
             {
                 return;
             }
 
             EditorApplication.update -= WaitInstall;
-            if (_addRequest.Status == StatusCode.Success)
+            if (addRequest.Status == StatusCode.Success)
             {
-                Debug.Log($"{LogTag} v{_addRequest.Result.version}로 업데이트했습니다.");
+                Debug.Log($"{LogTag} v{addRequest.Result.version}로 업데이트했습니다.");
             }
             else
             {
-                Debug.LogError($"{LogTag} 업데이트 실패: {_addRequest.Error?.message}");
-                EditorUtility.DisplayDialog(DialogTitle, $"업데이트하지 못했습니다.\n{_addRequest.Error?.message}", "확인");
+                Debug.LogError($"{LogTag} 업데이트 실패: {addRequest.Error?.message}");
+                EditorUtility.DisplayDialog(DialogTitle, $"업데이트하지 못했습니다.\n{addRequest.Error?.message}", "확인");
             }
-            _addRequest = null;
+            addRequest = null;
         }
     }
 }

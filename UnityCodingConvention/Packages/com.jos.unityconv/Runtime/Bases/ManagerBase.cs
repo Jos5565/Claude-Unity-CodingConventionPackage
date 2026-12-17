@@ -103,18 +103,24 @@ namespace UnityConv.Bases
         /// </summary>
         public void CancelRequests(UIBase ui)
         {
+            // Cancel()이 대기 중인 Request의 finally를 바로 실행해 _requests를 고칠 수 있어, 먼저 빼고 취소
+            var canceledList = new List<CancellationTokenSource>();
             var keys = new List<(UIBase ui, string channel)>();
             foreach (var pair in _requests)
             {
                 if (pair.Key.ui == ui)
                 {
-                    pair.Value.Cancel();
                     keys.Add(pair.Key);
+                    canceledList.Add(pair.Value);
                 }
             }
             foreach (var key in keys)
             {
                 _requests.Remove(key);
+            }
+            foreach (CancellationTokenSource cts in canceledList)
+            {
+                cts.Cancel();
             }
         }
 
@@ -127,11 +133,12 @@ namespace UnityConv.Bases
 
         private void CancelAll()
         {
-            foreach (CancellationTokenSource cts in _requests.Values)
+            var canceledList = new List<CancellationTokenSource>(_requests.Values);
+            _requests.Clear();
+            foreach (CancellationTokenSource cts in canceledList)
             {
                 cts.Cancel();
             }
-            _requests.Clear();
         }
     }
 }

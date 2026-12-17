@@ -6,13 +6,13 @@ using Object = UnityEngine.Object;
 namespace UnityConv.Bases
 {
     /// <summary>
-    /// 전역 팝업 스택 (씬 오브젝트 없이 사용), 새 팝업을 열면 이전 팝업은 숨기고 닫으면 다시 표시
+    /// 전역 팝업 스택 (씬 오브젝트 없이 사용), 새 팝업을 열면 이전 팝업은 가리고(기본 숨김, UIBase.CanShowWhenCovered면 화면에 남김) 닫으면 다시 맨 위로
     /// </summary>
     public static class PopupService
     {
         private static readonly Dictionary<Type, Component> _popups = new Dictionary<Type, Component>();
         private static readonly List<GameObject> _stack = new List<GameObject>();
-        private static readonly HashSet<GameObject> _covered = new HashSet<GameObject>(); // 위 팝업에 가려져 꺼진 팝업 (닫힘 아님)
+        private static readonly HashSet<GameObject> _covered = new HashSet<GameObject>(); // 위 팝업에 가려진 팝업 (닫힘 아님, 꺼졌거나 화면에 남음)
 
         /// <summary>
         /// 스택 변경 로그 출력 여부
@@ -41,7 +41,7 @@ namespace UnityConv.Bases
         }
 
         /// <summary>
-        /// 위 팝업에 가려져 꺼진 상태인지 (UIBase가 닫힘과 구분할 때 사용)
+        /// 위 팝업에 가려진 상태인지 (UIBase가 닫힘과 구분할 때 사용)
         /// </summary>
         public static bool IsCovered(GameObject popup)
         {
@@ -86,14 +86,15 @@ namespace UnityConv.Bases
             {
                 // 이전 팝업은 닫지 않고 가림 (돌아오면 요청, 화면 상태 유지)
                 GameObject previous = _stack[_stack.Count - 1];
-                _covered.Add(previous);
-                previous.SetActive(false);
+                if (previous != target && _covered.Add(previous))
+                {
+                    Cover(previous);
+                }
             }
             _stack.Add(target);
 
             target.transform.SetAsLastSibling();
-            _covered.Remove(target);
-            target.SetActive(true);
+            Uncover(target);
             LogStack($"Push {target.name}");
         }
 
@@ -189,10 +190,47 @@ namespace UnityConv.Bases
         {
             if (_stack.Count > 0)
             {
-                GameObject top = _stack[_stack.Count - 1];
-                _covered.Remove(top);
-                top.SetActive(true);
+                Uncover(_stack[_stack.Count - 1]);
             }
+        }
+
+        /// <summary>
+        /// 가리기, 화면에 남기는 팝업은 켠 채로 UIBase에 알리고 아니면 끔
+        /// </summary>
+        private static void Cover(GameObject item)
+        {
+            UIBase[] uiList = item.GetComponents<UIBase>();
+            bool canStayVisible = false;
+            foreach (UIBase ui in uiList)
+            {
+                canStayVisible |= ui.CanStayVisibleWhenCovered;
+            }
+            if (!canStayVisible || !item.activeSelf)
+            {
+                item.SetActive(false);
+                return;
+            }
+            foreach (UIBase ui in uiList)
+            {
+                ui.HandleCoveredVisible();
+            }
+        }
+
+        /// <summary>
+        /// 맨 위로 꺼내기, 화면에 남아 있던 팝업은 OnEnable이 오지 않으므로 UIBase에 직접 알림
+        /// </summary>
+        private static void Uncover(GameObject item)
+        {
+            bool wasCovered = _covered.Remove(item);
+            if (wasCovered && item.activeSelf)
+            {
+                foreach (UIBase ui in item.GetComponents<UIBase>())
+                {
+                    ui.HandleUncoveredVisible();
+                }
+                return;
+            }
+            item.SetActive(true);
         }
 
         /// <summary>
@@ -201,8 +239,9 @@ namespace UnityConv.Bases
         private static void Deactivate(GameObject item)
         {
             bool wasCovered = _covered.Remove(item);
+            bool wasActive = item.activeSelf;
             item.SetActive(false);
-            if (!wasCovered)
+            if (!wasCovered || wasActive)
             {
                 return;
             }

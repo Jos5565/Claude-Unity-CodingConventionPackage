@@ -1,0 +1,27 @@
+{
+    "name": "UnityConv.Editor.Mcp",
+    "rootNamespace": "UnityConv.Editor",
+    "references": [
+        "UnityConv.Editor",
+        "MCPForUnity.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITYCONV_MCP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.coplaydev.unity-mcp",
+            "expression": "",
+            "define": "UNITYCONV_MCP"
+        }
+    ],
+    "noEngineReferences": false
+}

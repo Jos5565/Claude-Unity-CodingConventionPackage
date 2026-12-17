@@ -21,7 +21,7 @@ Unity 프로젝트에서 **Manager / UI / Data / Service** 구조로 화면 코�
 파일을 직접 내려받을 필요는 없습니다. Unity Package Manager가 아래 git 주소로 GitHub에서 패키지를 받아 옵니다.
 
 ```
-https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.10.0
+https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.14.0
 ```
 
 ### 준비
@@ -42,7 +42,7 @@ https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityC
 ```json
 {
   "dependencies": {
-    "com.jos.unityconv": "https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.10.0",
+    "com.jos.unityconv": "https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.14.0",
     ...
   }
 }
@@ -62,10 +62,10 @@ https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityC
      | Windows | `%USERPROFILE%\.claude\skills\code-conv\` (예: `C:\Users\<이름>\.claude\skills\code-conv\`) |
 
    - `CLAUDE_CONFIG_DIR` 환경 변수를 쓰고 있으면 그 폴더의 `skills/code-conv/`에 설치됩니다. Unity Hub를 실행할 때 이 변수가 잡혀 있어야 합니다(시스템 환경 변수로 설정).
-   - Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 찍힙니다. 설치된 폴더는 **Tools > UnityConv > Open Skill Folder**로 열 수 있습니다.
+   - Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 찍힙니다. 설치된 폴더는 **Tools > UnityConv > UnityConv** 창의 스킬 **폴더 열기**로 열 수 있습니다.
 2. **Unity-MCP 설치 확인**
    - 설치돼 있지 않으면 대화상자가 뜹니다. **설치**, **다시 묻지 않음**, **나중에** 중 하나를 고릅니다.
-   - 나중에 설치하려면 **Tools > UnityConv > Install Unity-MCP**를 씁니다.
+   - 나중에 설치하려면 **Tools > UnityConv > UnityConv** 창의 Unity-MCP **설치**를 씁니다.
 
 ### 3. Claude Code에서 사용
 Claude Code를 엽니다. 개인 스킬이라 **어느 폴더에서 열어도** `/code-conv`가 보입니다. 이미 열려 있던 세션에도 바로 반영됩니다.
@@ -99,18 +99,18 @@ v2에서 패키지 이름이 `com.jos.code-conv`에서 `com.jos.unityconv`로 �
 
 ## 업데이트
 
-주소 끝의 `#v2.10.0`은 버전 태그입니다. 태그로 고정해야 팀원 모두가 같은 버전을 받습니다.
+주소 끝의 `#v2.14.0`은 버전 태그입니다. 태그로 고정해야 팀원 모두가 같은 버전을 받습니다.
 
 Package Manager의 **Update** 버튼은 git 패키지에서 같은 태그를 다시 받기만 해서 새 버전으로 올라가지 않습니다. 대신 패키지의 업데이트 메뉴를 씁니다 (v2.3.0부터).
 
-1. **Tools > UnityConv > Check for Updates**를 누릅니다. Unity를 열 때도 하루에 한 번 자동으로 확인합니다.
-2. 새 버전이 있으면 `v2.10.0 → v2.11.0` 대화상자가 나옵니다. **업데이트**를 누르면 그 태그로 다시 설치하고, `manifest.json`도 Unity가 바꿉니다.
+1. **Tools > UnityConv > UnityConv** 창의 **업데이트 확인**을 누릅니다. Unity를 열 때도 하루에 한 번 자동으로 확인합니다.
+2. 새 버전이 있으면 `v2.14.0 → v2.15.0` 대화상자가 나옵니다. **업데이트**를 누르면 그 태그로 다시 설치하고, `manifest.json`도 Unity가 바꿉니다.
    - **이 버전 건너뛰기**를 고르면 그 버전은 자동 확인에서 다시 묻지 않습니다. 메뉴로는 언제든 확인할 수 있습니다.
 3. 스킬도 새 버전으로 다시 설치됩니다.
 
 새 버전은 저장소의 `vX.Y.Z` 태그를 `git ls-remote`로 읽어서 찾습니다. 패키지를 받을 때와 같은 git 로그인 정보를 쓰므로 Private 저장소에서도 동작합니다.
 
-v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2.10.0`으로 한 번 직접 바꿉니다. [Tags](https://github.com/Jos5565/Claude-Unity-CodingConventionPackage/tags)에서 버전 목록을 볼 수 있습니다.
+v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2.14.0`으로 한 번 직접 바꿉니다. [Tags](https://github.com/Jos5565/Claude-Unity-CodingConventionPackage/tags)에서 버전 목록을 볼 수 있습니다.
 
 > 태그 없이 `#main`을 쓰면 받을 때마다 최신 코드가 들어옵니다. 팀원마다 버전이 달라질 수 있어 권장하지 않습니다.
 
@@ -121,8 +121,8 @@ v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2
 | `No 'git' executable was found` | git이 설치돼 있는지 확인하고, 설치한 뒤 Unity Hub와 에디터를 다시 시작합니다 |
 | `Unable to find package` / 404 | 주소의 `?path=`와 `#태그`가 정확한지 확인합니다 |
 | 업데이트 확인 실패 (`git ls-remote`) | 터미널에서 `git ls-remote --tags <저장소 주소>`가 되는지 확인합니다. Private 저장소면 git 로그인이 필요합니다 |
-| `/code-conv`가 안 보임 | 1) Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 있는지, **Tools > UnityConv > Open Skill Folder**로 폴더가 열리는지 확인합니다. 2) 개인 스킬 폴더(`skills`)가 세션 중에 처음 생겼다면 세션 안에서 `/reload-skills`를 실행하거나 새로 엽니다. 3) 그래도 안 되면 **Tools > UnityConv > Reinstall Skill**을 실행합니다 |
-| `더 높은 버전 ... 이미 설치돼 있어 건너뜁니다` 로그 | 다른 프로젝트가 더 높은 버전의 스킬을 설치한 상태입니다. 개인 폴더는 PC에 하나라 낮은 버전으로 덮어쓰지 않습니다. 이 프로젝트 버전으로 바꾸려면 **Reinstall Skill**을 씁니다 |
+| `/code-conv`가 안 보임 | 1) Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 있는지, UnityConv 창의 스킬 **폴더 열기**로 폴더가 열리는지 확인합니다. 2) 개인 스킬 폴더(`skills`)가 세션 중에 처음 생겼다면 세션 안에서 `/reload-skills`를 실행하거나 새로 엽니다. 3) 그래도 안 되면 UnityConv 창의 스킬 **다시 설치**를 누릅니다 |
+| `더 높은 버전 ... 이미 설치돼 있어 건너뜁니다` 로그 | 다른 프로젝트가 더 높은 버전의 스킬을 설치한 상태입니다. 개인 폴더는 PC에 하나라 낮은 버전으로 덮어쓰지 않습니다. 이 프로젝트 버전으로 바꾸려면 UnityConv 창의 **다시 설치**를 씁니다 |
 | Windows에서 스킬 설치 실패 | Console의 `[UnityConv] 스킬 설치 실패` 메시지를 확인합니다. 백신이나 OneDrive가 `%USERPROFILE%\.claude` 폴더를 잠그고 있지 않은지 확인합니다 |
 | `UnityConv` 네임스페이스를 못 찾음 | 코드가 자체 `.asmdef` 안에 있다면 References에 `UnityConv`(Bases, Network), `UnityConv.DI`, `UnityConv.UI` 중 필요한 것을 추가합니다 |
 | 같은 이름의 클래스가 두 개라는 에러 (`ButtonToggle` 등) | `com.jos.uguitemplate`가 아직 설치돼 있습니다. 지우세요 |
@@ -136,7 +136,7 @@ v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2
   - 패키지 버전이나 내용이 바뀌면 통째로 다시 설치됩니다. 더 높은 버전이 이미 있으면 덮어쓰지 않습니다.
   - 프로젝트마다 다른 내용은 프로젝트 `CLAUDE.md`의 `code-conv 프로젝트 설정` 섹션에 둡니다.
 - 프로젝트 git에는 아무것도 생기지 않습니다. 팀원은 각자 Unity를 열 때 자기 PC에 설치됩니다.
-- 다시 설치하려면 **Tools > UnityConv > Reinstall Skill**, 폴더를 열려면 **Tools > UnityConv > Open Skill Folder**를 씁니다.
+- 다시 설치와 폴더 열기는 **Tools > UnityConv > UnityConv** 창의 Claude Code 스킬 섹션에서 합니다.
 - 직접 만든 `code-conv` 폴더가 있으면 지우지 않고 `.claude/code-conv.backup-날짜/`로 옮깁니다. 이전 이름인 `df-clean-code` 폴더가 남아 있으면 Console에 삭제 안내가 나옵니다.
 
 ---
@@ -262,6 +262,12 @@ ButtonToggle selected = tabToggleGroup.GetFirstActiveButtonToggle();
   - 코드에서는 `sourceType`, `texture`, `uvRect`로 바꿉니다. 기존 RoundImage는 Image로 유지됩니다.
 - 셰이더를 `Shader.Find`로 불러옵니다. 빌드에서 둥근 모서리가 안 보이면 **Project Settings > Graphics > Always Included Shaders**에 `UI/RoundedCorners/RoundedCorners`를 추가하세요.
 
+**UI 점검** (v2.14.0): 만든 UI의 깨짐을 찾습니다. 메뉴 **Tools > UnityConv > UI 점검 (구조) / UI 점검 (지금 화면)**, Claude는 `UnityConv.UI.EditorTools.UIAudit`를 Unity MCP로 부릅니다 (절차는 스킬 폴더의 `ui-verify.md`).
+- `CheckStructure(folder)`: 레이아웃 그룹 아래 ContentSizeFitter(선택 시 칩 겹침의 원인), 폰트에 없는 `…`, 텍스트가 대상인 버튼 색 전환
+- `CheckScreen(rootPath)`: 플레이 모드에서 텍스트 넘침, 폰트에 없는 글자, 아이콘과 겹침, 레이아웃 안 겹침, 크기 0
+- `SweepToggles(rootPath)`: 토글을 하나씩 눌러 보며 그때만 생기는 깨짐
+- `Click(path)`: EventSystem으로 실제 클릭, 다른 오브젝트가 클릭을 가로채면 알려 줌
+
 ### 샘플
 **Package Manager > UnityConv > Samples**에서 필요한 샘플만 **Import**합니다.
 
@@ -304,9 +310,10 @@ Claude-Unity-CodingConventionPackage/
          │            UI/ (UnityConv.UI.asmdef) ButtonToggle, RoundImage
          │            ThirdParty/UiRoundedCorners/
          ├ Editor/    UnityConv.Editor.asmdef  SkillInstaller.cs, PackageUpdater.cs
-         │            UI/ (UnityConv.UI.Editor.asmdef) 인스펙터, 메뉴
+         │            UI/ (UnityConv.UI.Editor.asmdef) 인스펙터, 메뉴, Figma 가져오기, UI 점검(Audit/)
          │            ThirdParty/UiRoundedCorners/
          ├ Skill~/code-conv/SKILL.md          스킬 원본 (Unity가 임포트하지 않는 폴더)
+         │          design-import.md, ui-verify.md  Figma 화면 만들기, UI 점검 절차
          └ Samples~/NetworkSample/, UGUISample/, DISample/  샘플 (Package Manager에서 Import)
 ```
 
