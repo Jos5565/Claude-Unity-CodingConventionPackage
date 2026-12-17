@@ -12,6 +12,23 @@ using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 namespace UnityConv.Editor
 {
     /// <summary>
+    /// 패키지가 설치하는 스킬 (Skill~ 아래 폴더 이름, UnityConv 창에 보이는 설명)
+    /// </summary>
+    internal sealed class SkillInfo
+    {
+        public readonly string Name;
+        public readonly string Description;
+
+        public SkillInfo(string name, string description)
+        {
+            Name = name;
+            Description = description;
+        }
+
+        public string Command => $"/{Name}";
+    }
+
+    /// <summary>
     /// 에디터가 열릴 때 패키지의 Skill~ 을 개인 스킬 폴더(~/.claude/skills)로 설치 (내용이 바뀐 경우만), Unity-MCP 설치 확인
     /// </summary>
     [InitializeOnLoad]
@@ -25,6 +42,15 @@ namespace UnityConv.Editor
         private const string McpPackageName = "com.coplaydev.unity-mcp";
         private const string McpPackageUrl = "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main";
         private const string McpCheckedKey = "UnityConv.McpChecked"; // 에디터 세션당 한 번만 확인
+
+        /// <summary>
+        /// 한 번에 설치하는 스킬 목록, 새 스킬은 Skill~ 에 폴더를 만들고 여기에 추가
+        /// </summary>
+        public static readonly SkillInfo[] Skills =
+        {
+            new SkillInfo(SkillName, "화면 하나 개발, 기존 코드 정리 (구조와 코드 규칙, 검증)"),
+            new SkillInfo("code-conv-all", "기획서의 여러 화면을 순서대로 개발 (범위를 확정하면 화면마다 code-conv로 끝까지 진행)"),
+        };
 
         private static AddRequest mcpRequest;
 
@@ -40,18 +66,17 @@ namespace UnityConv.Editor
         /// </summary>
         public static event Action McpInstallChanged;
 
-        public static string SkillCommand => $"/{SkillName}";
-        public static string SkillFolder => Path.Combine(GetClaudeConfigDir(), "skills", SkillName);
+        public static string SkillsFolder => Path.Combine(GetClaudeConfigDir(), "skills");
         public static bool IsMcpInstalled => IsPackageInstalled(McpPackageName);
         public static bool IsMcpInstalling => mcpRequest != null;
 
         /// <summary>
         /// 설치된 스킬 버전 (설치 기록이 없으면 null), 패키지 원본과 내용이 같으면 isCurrent
         /// </summary>
-        public static string GetInstalledSkillVersion(out bool isCurrent)
+        public static string GetInstalledSkillVersion(SkillInfo skill, out bool isCurrent)
         {
             isCurrent = false;
-            string stampPath = Path.Combine(SkillFolder, StampFileName);
+            string stampPath = Path.Combine(SkillsFolder, skill.Name, StampFileName);
             if (!File.Exists(stampPath))
             {
                 return null;
@@ -59,7 +84,7 @@ namespace UnityConv.Editor
 
             string[] stamp = File.ReadAllText(stampPath).Split('\n');
             PackageInfo package = PackageInfo.FindForAssembly(typeof(SkillInstaller).Assembly);
-            string source = package != null ? Path.Combine(package.resolvedPath, "Skill~", SkillName) : null;
+            string source = package != null ? Path.Combine(package.resolvedPath, "Skill~", skill.Name) : null;
             isCurrent = source != null && Directory.Exists(source) && stamp.Length > 1 && stamp[0] == package.version && stamp[1] == ComputeHash(source);
             return stamp[0];
         }
@@ -70,20 +95,20 @@ namespace UnityConv.Editor
             return mcp != null ? mcp.version : null;
         }
 
-        public static void ReinstallSkill()
+        public static void ReinstallSkills()
         {
-            InstallSkill(true);
+            InstallSkills(true);
         }
 
         public static void OpenSkillFolder()
         {
-            string target = SkillFolder;
+            string target = Path.Combine(SkillsFolder, SkillName);
             if (!Directory.Exists(target))
             {
                 EditorUtility.DisplayDialog("UnityConv", $"스킬이 아직 설치되지 않았습니다.\n{target}\n\nTools > UnityConv > UnityConv 창에서 스킬을 다시 설치하세요.", "확인");
                 return;
             }
-            EditorUtility.RevealInFinder(Path.Combine(target, "SKILL.md"));
+            EditorUtility.RevealInFinder(target);
         }
 
         public static void InstallMcpManual()
@@ -100,7 +125,7 @@ namespace UnityConv.Editor
         {
             try
             {
-                InstallSkill(false);
+                InstallSkills(false);
             }
             catch (Exception e)
             {
@@ -114,7 +139,7 @@ namespace UnityConv.Editor
         /// <summary>
         /// 개인 스킬 폴더(~/.claude/skills)에 설치, Claude Code를 어느 폴더에서 열어도 보임 (macOS / Windows 공통)
         /// </summary>
-        private static void InstallSkill(bool force)
+        private static void InstallSkills(bool force)
         {
             PackageInfo package = PackageInfo.FindForAssembly(typeof(SkillInstaller).Assembly);
             if (package == null)
@@ -123,20 +148,31 @@ namespace UnityConv.Editor
                 return;
             }
 
-            string source = Path.Combine(package.resolvedPath, "Skill~", SkillName);
+            RemoveProjectSkill();
+            foreach (SkillInfo skill in Skills)
+            {
+                InstallSkill(package, skill, force);
+            }
+
+            string legacy = Path.Combine(SkillsFolder, LegacySkillName);
+            if (Directory.Exists(legacy))
+            {
+                Debug.LogWarning($"{LogTag} 이전 스킬 폴더가 남아 있습니다. /{LegacySkillName} 명령어가 같이 보이니 삭제하세요: {legacy}");
+            }
+        }
+
+        private static void InstallSkill(PackageInfo package, SkillInfo skill, bool force)
+        {
+            string source = Path.Combine(package.resolvedPath, "Skill~", skill.Name);
             if (!Directory.Exists(source))
             {
                 Debug.LogWarning($"{LogTag} 스킬 원본이 없습니다: {source}");
                 return;
             }
 
-            string claudeDir = GetClaudeConfigDir();
-            string skillsDir = Path.Combine(claudeDir, "skills");
-            string target = Path.Combine(skillsDir, SkillName);
+            string target = Path.Combine(SkillsFolder, skill.Name);
             string stampPath = Path.Combine(target, StampFileName);
             string stamp = $"{package.version}\n{ComputeHash(source)}";
-
-            RemoveProjectSkill();
 
             if (File.Exists(stampPath))
             {
@@ -150,7 +186,7 @@ namespace UnityConv.Editor
                 string installedVersion = installed.Split('\n')[0];
                 if (!force && CompareVersion(installedVersion, package.version) > 0)
                 {
-                    Debug.Log($"{LogTag} 더 높은 버전(v{installedVersion})의 /{SkillName} 스킬이 이미 설치돼 있어 건너뜁니다: {target}");
+                    Debug.Log($"{LogTag} 더 높은 버전(v{installedVersion})의 {skill.Command} 스킬이 이미 설치돼 있어 건너뜁니다: {target}");
                     return;
                 }
             }
@@ -164,21 +200,15 @@ namespace UnityConv.Editor
                 else
                 {
                     // 패키지가 설치하지 않은 폴더 (직접 만든 스킬), skills 밖으로 옮겨 보관
-                    string backup = Path.Combine(claudeDir, $"{SkillName}.backup-{DateTime.Now:yyyyMMddHHmmss}");
+                    string backup = Path.Combine(GetClaudeConfigDir(), $"{skill.Name}.backup-{DateTime.Now:yyyyMMddHHmmss}");
                     Directory.Move(target, backup);
-                    Debug.LogWarning($"{LogTag} 기존 {SkillName} 스킬 폴더를 백업으로 옮겼습니다: {backup}");
+                    Debug.LogWarning($"{LogTag} 기존 {skill.Name} 스킬 폴더를 백업으로 옮겼습니다: {backup}");
                 }
             }
 
             CopyDirectory(source, target);
             File.WriteAllText(stampPath, stamp);
-            Debug.Log($"{LogTag} /{SkillName} 스킬 설치 (v{package.version}): {target}");
-
-            string legacy = Path.Combine(skillsDir, LegacySkillName);
-            if (Directory.Exists(legacy))
-            {
-                Debug.LogWarning($"{LogTag} 이전 스킬 폴더가 남아 있습니다. /{LegacySkillName} 명령어가 같이 보이니 삭제하세요: {legacy}");
-            }
+            Debug.Log($"{LogTag} {skill.Command} 스킬 설치 (v{package.version}): {target}");
         }
 
         /// <summary>

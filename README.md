@@ -6,9 +6,9 @@ Unity 프로젝트에서 **Manager / UI / Data / Service** 구조로 화면 코�
 | 구성 | 내용 |
 |---|---|
 | **Base 코드** | `ManagerBase`, `UIBase<TData>`, `PopupService` (`UnityConv.Bases`) |
-| **Network 코드** | `APIService`, `APIStore`, `APIResponse<T>` (`UnityConv.Network`) |
+| **Network 코드** | `APIService`, `APIStore`, `APIResponse<T>`, 샘플 JSON 읽기 `SampleDataService` (`UnityConv.Network`) |
 | **UI 컴포넌트** | `ButtonToggle`(버튼 + 토글), `RoundImage`(둥근 모서리 이미지) (`UnityConv.UI`) |
-| **Claude Code 스킬** | `/code-conv` 명령어. 이 구조로 코드를 새로 만들거나 정리할 때 사용 |
+| **Claude Code 스킬** | `/code-conv`: 화면 하나를 이 구조로 새로 만들거나 정리. `/code-conv-all`: 기획서의 여러 화면을 순서대로 개발 |
 
 설치하면 [Unity-MCP](https://github.com/CoplayDev/unity-mcp)를 같이 설치할지도 묻습니다. Claude Code가 Unity 에디터를 직접 다룰 때 필요합니다.
 
@@ -21,7 +21,7 @@ Unity 프로젝트에서 **Manager / UI / Data / Service** 구조로 화면 코�
 파일을 직접 내려받을 필요는 없습니다. Unity Package Manager가 아래 git 주소로 GitHub에서 패키지를 받아 옵니다.
 
 ```
-https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.14.0
+https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.15.0
 ```
 
 ### 준비
@@ -42,7 +42,7 @@ https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityC
 ```json
 {
   "dependencies": {
-    "com.jos.unityconv": "https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.14.0",
+    "com.jos.unityconv": "https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityCodingConvention/Packages/com.jos.unityconv#v2.15.0",
     ...
   }
 }
@@ -58,17 +58,17 @@ https://github.com/Jos5565/Claude-Unity-CodingConventionPackage.git?path=/UnityC
 
      | OS | 설치 위치 |
      |---|---|
-     | macOS | `~/.claude/skills/code-conv/` |
-     | Windows | `%USERPROFILE%\.claude\skills\code-conv\` (예: `C:\Users\<이름>\.claude\skills\code-conv\`) |
+     | macOS | `~/.claude/skills/` 아래 `code-conv/`, `code-conv-all/` |
+     | Windows | `%USERPROFILE%\.claude\skills\` 아래 `code-conv\`, `code-conv-all\` (예: `C:\Users\<이름>\.claude\skills\code-conv\`) |
 
-   - `CLAUDE_CONFIG_DIR` 환경 변수를 쓰고 있으면 그 폴더의 `skills/code-conv/`에 설치됩니다. Unity Hub를 실행할 때 이 변수가 잡혀 있어야 합니다(시스템 환경 변수로 설정).
-   - Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 찍힙니다. 설치된 폴더는 **Tools > UnityConv > UnityConv** 창의 스킬 **폴더 열기**로 열 수 있습니다.
+   - `CLAUDE_CONFIG_DIR` 환경 변수를 쓰고 있으면 그 폴더의 `skills/`에 설치됩니다. Unity Hub를 실행할 때 이 변수가 잡혀 있어야 합니다(시스템 환경 변수로 설정).
+   - Console에 `[UnityConv] /code-conv 스킬 설치`처럼 스킬마다 로그가 찍힙니다. 설치된 폴더는 **Tools > UnityConv > UnityConv** 창의 Claude 스킬 **폴더**로 열 수 있습니다.
 2. **Unity-MCP 설치 확인**
    - 설치돼 있지 않으면 대화상자가 뜹니다. **설치**, **다시 묻지 않음**, **나중에** 중 하나를 고릅니다.
    - 나중에 설치하려면 **Tools > UnityConv > UnityConv** 창의 Unity-MCP **설치**를 씁니다.
 
 ### 3. Claude Code에서 사용
-Claude Code를 엽니다. 개인 스킬이라 **어느 폴더에서 열어도** `/code-conv`가 보입니다. 이미 열려 있던 세션에도 바로 반영됩니다.
+Claude Code를 엽니다. 개인 스킬이라 **어느 폴더에서 열어도** `/code-conv`와 `/code-conv-all`이 보입니다. 이미 열려 있던 세션에도 바로 반영됩니다.
 
 > 작업할 Unity 프로젝트 폴더(또는 그 위 git 루트)에서 여는 것을 권장합니다. 스킬이 그 프로젝트의 `CLAUDE.md`(`code-conv 프로젝트 설정`)를 읽기 때문입니다.
 
@@ -76,7 +76,11 @@ Claude Code를 엽니다. 개인 스킬이라 **어느 폴더에서 열어도** 
 /code-conv 프로젝트 설정 만들기
 /code-conv 로그인 화면 정리
 /code-conv 새 상세 팝업 개발
+/code-conv-all 주문 탭 남은 화면
 ```
+
+- `/code-conv`: 화면 하나를 만들거나 기존 코드를 정리합니다.
+- `/code-conv-all`: 기획서의 여러 화면을 순서대로 만듭니다. 화면마다 새 서브에이전트가 `/code-conv` 규칙으로 개발하고, 처음에 작업 범위를 확정하면 화면마다 묻지 않고 끝까지 진행합니다 (결정이 꼭 필요할 때만 멈춤). 중간에 끊기면 `/code-conv-all 이어서`로 계속합니다.
 
 처음에는 `/code-conv 프로젝트 설정 만들기`를 실행합니다. 프로젝트를 조사해서 `CLAUDE.md`에 넣을 설정 초안(씬, 폴더, 수정 금지 폴더 등)을 보여 주고, 확인을 받은 뒤 추가합니다.
 
@@ -99,18 +103,18 @@ v2에서 패키지 이름이 `com.jos.code-conv`에서 `com.jos.unityconv`로 �
 
 ## 업데이트
 
-주소 끝의 `#v2.14.0`은 버전 태그입니다. 태그로 고정해야 팀원 모두가 같은 버전을 받습니다.
+주소 끝의 `#v2.15.0`은 버전 태그입니다. 태그로 고정해야 팀원 모두가 같은 버전을 받습니다.
 
 Package Manager의 **Update** 버튼은 git 패키지에서 같은 태그를 다시 받기만 해서 새 버전으로 올라가지 않습니다. 대신 패키지의 업데이트 메뉴를 씁니다 (v2.3.0부터).
 
 1. **Tools > UnityConv > UnityConv** 창의 **업데이트 확인**을 누릅니다. Unity를 열 때도 하루에 한 번 자동으로 확인합니다.
-2. 새 버전이 있으면 `v2.14.0 → v2.15.0` 대화상자가 나옵니다. **업데이트**를 누르면 그 태그로 다시 설치하고, `manifest.json`도 Unity가 바꿉니다.
+2. 새 버전이 있으면 `v2.15.0 → v2.16.0` 대화상자가 나옵니다. **업데이트**를 누르면 그 태그로 다시 설치하고, `manifest.json`도 Unity가 바꿉니다.
    - **이 버전 건너뛰기**를 고르면 그 버전은 자동 확인에서 다시 묻지 않습니다. 메뉴로는 언제든 확인할 수 있습니다.
 3. 스킬도 새 버전으로 다시 설치됩니다.
 
 새 버전은 저장소의 `vX.Y.Z` 태그를 `git ls-remote`로 읽어서 찾습니다. 패키지를 받을 때와 같은 git 로그인 정보를 쓰므로 Private 저장소에서도 동작합니다.
 
-v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2.14.0`으로 한 번 직접 바꿉니다. [Tags](https://github.com/Jos5565/Claude-Unity-CodingConventionPackage/tags)에서 버전 목록을 볼 수 있습니다.
+v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2.15.0`으로 한 번 직접 바꿉니다. [Tags](https://github.com/Jos5565/Claude-Unity-CodingConventionPackage/tags)에서 버전 목록을 볼 수 있습니다.
 
 > 태그 없이 `#main`을 쓰면 받을 때마다 최신 코드가 들어옵니다. 팀원마다 버전이 달라질 수 있어 권장하지 않습니다.
 
@@ -121,7 +125,7 @@ v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2
 | `No 'git' executable was found` | git이 설치돼 있는지 확인하고, 설치한 뒤 Unity Hub와 에디터를 다시 시작합니다 |
 | `Unable to find package` / 404 | 주소의 `?path=`와 `#태그`가 정확한지 확인합니다 |
 | 업데이트 확인 실패 (`git ls-remote`) | 터미널에서 `git ls-remote --tags <저장소 주소>`가 되는지 확인합니다. Private 저장소면 git 로그인이 필요합니다 |
-| `/code-conv`가 안 보임 | 1) Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 있는지, UnityConv 창의 스킬 **폴더 열기**로 폴더가 열리는지 확인합니다. 2) 개인 스킬 폴더(`skills`)가 세션 중에 처음 생겼다면 세션 안에서 `/reload-skills`를 실행하거나 새로 엽니다. 3) 그래도 안 되면 UnityConv 창의 스킬 **다시 설치**를 누릅니다 |
+| `/code-conv`가 안 보임 | 1) Console에 `[UnityConv] /code-conv 스킬 설치` 로그가 있는지, UnityConv 창의 Claude 스킬 **폴더**로 폴더가 열리는지 확인합니다. 2) 개인 스킬 폴더(`skills`)가 세션 중에 처음 생겼다면 세션 안에서 `/reload-skills`를 실행하거나 새로 엽니다. 3) 그래도 안 되면 UnityConv 창의 스킬 **다시 설치**를 누릅니다 |
 | `더 높은 버전 ... 이미 설치돼 있어 건너뜁니다` 로그 | 다른 프로젝트가 더 높은 버전의 스킬을 설치한 상태입니다. 개인 폴더는 PC에 하나라 낮은 버전으로 덮어쓰지 않습니다. 이 프로젝트 버전으로 바꾸려면 UnityConv 창의 **다시 설치**를 씁니다 |
 | Windows에서 스킬 설치 실패 | Console의 `[UnityConv] 스킬 설치 실패` 메시지를 확인합니다. 백신이나 OneDrive가 `%USERPROFILE%\.claude` 폴더를 잠그고 있지 않은지 확인합니다 |
 | `UnityConv` 네임스페이스를 못 찾음 | 코드가 자체 `.asmdef` 안에 있다면 References에 `UnityConv`(Bases, Network), `UnityConv.DI`, `UnityConv.UI` 중 필요한 것을 추가합니다 |
@@ -132,12 +136,12 @@ v2.2.0 이하에서는 메뉴가 없으니 `manifest.json`의 주소 끝을 `#v2
 
 ## 스킬 파일 관리
 
-- 개인 스킬 폴더의 `code-conv/`는 **패키지가 만드는 폴더**입니다. 직접 수정하지 마세요.
+- 개인 스킬 폴더의 `code-conv/`, `code-conv-all/`은 **패키지가 만드는 폴더**입니다. 직접 수정하지 마세요.
   - 패키지 버전이나 내용이 바뀌면 통째로 다시 설치됩니다. 더 높은 버전이 이미 있으면 덮어쓰지 않습니다.
   - 프로젝트마다 다른 내용은 프로젝트 `CLAUDE.md`의 `code-conv 프로젝트 설정` 섹션에 둡니다.
 - 프로젝트 git에는 아무것도 생기지 않습니다. 팀원은 각자 Unity를 열 때 자기 PC에 설치됩니다.
-- 다시 설치와 폴더 열기는 **Tools > UnityConv > UnityConv** 창의 Claude Code 스킬 섹션에서 합니다.
-- 직접 만든 `code-conv` 폴더가 있으면 지우지 않고 `.claude/code-conv.backup-날짜/`로 옮깁니다. 이전 이름인 `df-clean-code` 폴더가 남아 있으면 Console에 삭제 안내가 나옵니다.
+- 다시 설치와 폴더 열기는 **Tools > UnityConv > UnityConv** 창의 Claude 스킬 줄에서 합니다. 두 스킬을 한 번에 설치합니다.
+- 같은 이름으로 직접 만든 스킬 폴더가 있으면 지우지 않고 `.claude/<스킬 이름>.backup-날짜/`로 옮깁니다. 이전 이름인 `df-clean-code` 폴더가 남아 있으면 Console에 삭제 안내가 나옵니다.
 
 ---
 
@@ -200,8 +204,27 @@ public class RobotDetailPopupUI : UIBase<RobotDetailData>
 - v2.2.0부터 액세스 토큰(`APIService.AccessToken`, Authorization 헤더, 토큰 재발급)은 지원하지 않습니다. 필요하면 프로젝트에서 직접 헤더를 붙이세요.
 - 파일 응답의 확장자를 판별하려면 `APIService.ExtensionDetector`에 판별 함수를 등록합니다. 판별 함수의 예시는 샘플에 있습니다.
 
+**샘플 데이터 읽기** (v2.15.0): 서버 대신 `Resources`의 샘플 JSON(서버와 같은 `APIResponse` 형식)을 돌려주는 SampleSource가 지연, 파일 읽기, 응답 풀기를 직접 쓰지 않도록 `ISampleDataService`를 제공합니다.
+- 씬의 Sample Binder **Classes**에 `SampleDataService`를 등록하고 (Api Binder에는 넣지 않음), SampleSource에서 `[Inject] private ISampleDataService sampleDataService;`로 받습니다.
+- `LoadAsync<T>(path, token)`: 지연(기본 300ms, `DelayMs`) 뒤 `Resources/{path}.json`의 `data`. 파일이 없거나 `success`가 아니거나 취소되면 null.
+- `Load<T>(path)`: 지연 없이 읽기, `DelayAsync(token)`: 지연만 (취소되면 false).
+
+```csharp
+[Preserve]
+public class RobotSampleSource : IRobotDataSource
+{
+    private const string SamplePath = "SampleData/Robot";
+    [Inject] private ISampleDataService sampleDataService;
+
+    public Task<RobotData> GetRobotAsync(string robotName, CancellationToken token)
+    {
+        return sampleDataService.LoadAsync<RobotData>(SamplePath, token);
+    }
+}
+```
+
 ### DI (씬 단위 의존성 주입)
-`using UnityConv.DI;` 씬에 필요한 인스턴스(주로 DataSource)를 **Manager**의 `[Inject]` 필드에 넣습니다. Service는 지금처럼 static 클래스로 두고 DI로 넣지 않습니다.
+`using UnityConv.DI;` 씬에 필요한 인스턴스(DataSource, Service, 설정 에셋)를 **Manager, Controller, Service**의 `[Inject]` 필드에 넣습니다. Service는 static 클래스가 아니라 `IXxxService` + 일반 클래스로 만들어 바인더에 등록합니다 (씬 안에서만 쓰면 씬 바인더, 씬을 넘어 유지되면 아래 ProjectBinder). 바인더가 만드는 클래스끼리도 `[Inject]`로 서로 받습니다 (예: SampleSource가 `ISampleDataService`).
 
 1. **Create > UnityConv > DI > Scene Binder**로 바인더 에셋을 만듭니다.
    - **Classes**: `new`로 만들 클래스 (예: `RobotSampleSource`). 기본 생성자가 있는 일반 클래스만 넣습니다.
@@ -313,7 +336,10 @@ Claude-Unity-CodingConventionPackage/
          │            UI/ (UnityConv.UI.Editor.asmdef) 인스펙터, 메뉴, Figma 가져오기, UI 점검(Audit/)
          │            ThirdParty/UiRoundedCorners/
          ├ Skill~/code-conv/SKILL.md          스킬 원본 (Unity가 임포트하지 않는 폴더)
-         │          design-import.md, ui-verify.md  Figma 화면 만들기, UI 점검 절차
+         │          design-import.md, ui-verify.md  Figma 화면 만들기(여러 화면 절차 포함), UI 점검 절차
+         │          legacy-cleanup.md, controller.md  기존 코드 정리, Controller 상세
+         │          find-duplicates.py               본문이 같은 메서드 찾기 (4절 8단계 중복 점검)
+         │ Skill~/code-conv-all/SKILL.md      여러 화면 순서대로 개발하는 스킬 원본
          └ Samples~/NetworkSample/, UGUISample/, DISample/  샘플 (Package Manager에서 Import)
 ```
 

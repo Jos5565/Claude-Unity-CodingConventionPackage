@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityConv.DI::UnityConv.DI.SceneBinder
   m_Classes:
   - {fileID: 11500000, guid: 2a9b8889f076f46a0854bc6afb6f232f, type: 3}
+  - {fileID: 11500000, guid: 7f66ef6de627f401097b042c8ff000a9, type: 3}
   m_ClassNames:
   - UnityConv.Samples.DI.RobotSampleSource, Assembly-CSharp
+  - UnityConv.Network.SampleDataService, UnityConv
   m_Assets: []

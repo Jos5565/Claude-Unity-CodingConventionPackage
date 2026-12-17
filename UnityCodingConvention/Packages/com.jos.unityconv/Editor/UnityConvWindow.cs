@@ -174,7 +174,7 @@ namespace UnityConv.Editor
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUILayout.Label(new GUIContent($"스킬 {SkillInstaller.SkillCommand}", SkillInstaller.SkillFolder), UnityConvStyles.RowLabel, GUILayout.Width(RowLabelWidth));
+                GUILayout.Label(new GUIContent("Claude 스킬", SkillInstaller.SkillsFolder), UnityConvStyles.RowLabel, GUILayout.Width(RowLabelWidth));
                 if (skillVersion == null)
                 {
                     UnityConvStyles.DrawDot(UnityConvStyles.Off);
@@ -189,16 +189,30 @@ namespace UnityConv.Editor
 
                 if (GUILayout.Button(skillVersion == null ? "설치" : "다시 설치", GUILayout.Width(ButtonWidth)))
                 {
-                    SkillInstaller.ReinstallSkill();
+                    SkillInstaller.ReinstallSkills();
                     RefreshStatus();
                 }
                 using (new EditorGUI.DisabledScope(skillVersion == null))
                 {
-                    if (GUILayout.Button(new GUIContent("폴더", SkillInstaller.SkillFolder), GUILayout.Width(52f)))
+                    if (GUILayout.Button(new GUIContent("폴더", SkillInstaller.SkillsFolder), GUILayout.Width(52f)))
                     {
                         SkillInstaller.OpenSkillFolder();
                     }
                 }
+            }
+
+            foreach (SkillInfo skill in SkillInstaller.Skills)
+            {
+                DrawSkillDescription(skill);
+            }
+        }
+
+        private static void DrawSkillDescription(SkillInfo skill)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label(skill.Command, UnityConvStyles.Muted, GUILayout.Width(RowLabelWidth));
+                GUILayout.Label(skill.Description, UnityConvStyles.Muted);
             }
         }
 
@@ -572,10 +586,34 @@ namespace UnityConv.Editor
             RefreshStatus();
         }
 
+        /// <summary>
+        /// 스킬은 한 번에 설치하므로 상태도 하나로 본다 (하나라도 없으면 설치 안 됨, 하나라도 다르면 패키지와 다름)
+        /// </summary>
+        private void RefreshSkillStatus()
+        {
+            skillVersion = null;
+            isSkillCurrent = true;
+            foreach (SkillInfo skill in SkillInstaller.Skills)
+            {
+                string version = SkillInstaller.GetInstalledSkillVersion(skill, out bool isCurrent);
+                if (version == null)
+                {
+                    skillVersion = null;
+                    isSkillCurrent = false;
+                    return;
+                }
+                if (skillVersion == null || !isCurrent)
+                {
+                    skillVersion = version;
+                }
+                isSkillCurrent &= isCurrent;
+            }
+        }
+
         private void RefreshStatus()
         {
             package = PackageInfo.FindForAssembly(typeof(UnityConvWindow).Assembly);
-            skillVersion = SkillInstaller.GetInstalledSkillVersion(out isSkillCurrent);
+            RefreshSkillStatus();
             mcpVersion = SkillInstaller.GetMcpVersion();
             UnityConvContext.Queue();
             Repaint();
